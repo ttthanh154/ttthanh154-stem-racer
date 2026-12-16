@@ -1,0 +1,4 @@
+54ddabf5afd7cf480c3c7acda75d2e9957ac376bfaa90da52f643ab030c02806  STEM-Racer-Windows-x64.zip
+6ae4c3be1fcf6d092066cbc21f6e00ccf3beb9b70715bb9dcd1df1a13c2ff763  STEM-Racer-Linux-x64.tar.gz
+e72977f3be7868401e403a4031f98303c6f7d6331985a8dd8decfd9e5197d6c3  STEM-Racer-Source.zip
+51bac9594046a985a5dc72d0bd970dab68737ece2a51a806563d5272d771ffa8  setup.exe
