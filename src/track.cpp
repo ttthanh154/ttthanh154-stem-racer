@@ -2,6 +2,7 @@
 #include "camera.h"
 using namespace circuit;
 void drawRails(App&,const Camera&);
+void drawFinishLine(App&,const Camera&,float,float);
 namespace {
 float smooth(float x){return ease(x);}
 float unit(float x){return sat(x);}
@@ -16,6 +17,16 @@ void App::world() {
     road();
     flags();
     drawRails(*this,cam);
+    if(game.stage==Stage::Countdown) {
+        auto p=cam.project(0,0,kartZ);
+        car(p.x,p.y,p.scale*1.39f);
+        return;
+    }
+    if(game.stage==Stage::Reveal && game.earnedFinish()) {
+        // Reveal the finish gantry from the distance before the HUD drops.
+        float lead=2.65f-game.reveal;
+        drawFinishLine(*this,cam,28.f+lead*9+lead*lead*11,t);
+    }
     auto proj=[&](float x,float y,float z) {
         auto p=cam.project(x,y,z);
         return pos(p.x,p.y);
@@ -175,7 +186,7 @@ void App::hud() {
     }
     if(roundButton(options.audio?Icon::Volume:Icon::Mute,1450,197)) {
         options.audio=!options.audio;
-        if(!options.audio) audio.close(); else sound(Sound::Go);
+        if(!options.audio) audio.close(); else sound(Sound::Select);
         storeOptions();
     }
     if(roundButton(Icon::Pause,1533,197)) togglePause();

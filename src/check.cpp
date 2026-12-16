@@ -1,5 +1,6 @@
 #include "app.h"
 #include "camera.h"
+#include "question_files.h"
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -20,18 +21,26 @@ int App::runTests(const fs::path& path) {
     };
     if(SDL_getenv("STEM_MOVIE") && !path.empty()) {
         bool preview=SDL_getenv("STEM_MENU_ONLY")!=nullptr;
-        if(preview) SDL_SetWindowSize(win,1280,720);
+        bool highlights=SDL_getenv("STEM_HIGHLIGHTS")!=nullptr;
+        if(preview || highlights) SDL_SetWindowSize(win,1280,720);
         else deck={deck.at(1),deck.at(2),deck.at(3),deck.at(4)};
         movieFrame=0;
         // Navigate the same entry points as a player, including the menus.
-        for(;movieFrame<(preview?720:1830);movieFrame++) {
-            if(movieFrame==209 || movieFrame==347) key(SDLK_DOWN);
-            if(movieFrame==234 || movieFrame==371 || movieFrame==600) key(SDLK_RETURN);
-            if(movieFrame==323 || movieFrame==474 || movieFrame==503) key(SDLK_ESCAPE);
-            if(movieFrame==684) key(preview?SDLK_W:SDLK_A);
-            if(movieFrame==972) key(SDLK_RIGHT);
-            if(movieFrame==1260) key(SDLK_UP);
-            if(movieFrame==1548) key(SDLK_D);
+        if(highlights) deck={deck.front()};
+        for(;movieFrame<(highlights?1080:preview?870:2250);movieFrame++) {
+            if(highlights) {
+                if(movieFrame==0) key(SDLK_RETURN);
+                if(movieFrame==318) key(SDLK_UP);
+                if(movieFrame==956) openEditor();
+            } else {
+                if(movieFrame==209 || movieFrame==347) key(SDLK_DOWN);
+                if(movieFrame==234 || movieFrame==371 || movieFrame==600) key(SDLK_RETURN);
+                if(movieFrame==323 || movieFrame==474 || movieFrame==503) key(SDLK_ESCAPE);
+                if(movieFrame==852) key(preview?SDLK_W:SDLK_A);
+                if(movieFrame==1135) key(SDLK_RIGHT);
+                if(movieFrame==1411) key(SDLK_UP);
+                if(movieFrame==1687) key(SDLK_A);
+            }
             update(1.f/movieRate);
             snap(std::to_string(10000+movieFrame));
         }
@@ -60,6 +69,7 @@ int App::runTests(const fs::path& path) {
         frame();
     };
     auto original=deck;
+    auto start=[&](){reset();update(Race::countdown);};
     check(panel==Panel::Home && homeChoice==0,"Boot to main menu");
     snap("home");
     for(int i=0;i<64;i++) update(.05f);
@@ -84,7 +94,18 @@ int App::runTests(const fs::path& path) {
     check(changed.seconds==30 && changed.shuffle && !changed.audio,"Save home settings");
     click(800,675);check(panel==Panel::Home,"Done returns to menu");
     click(380,387);
-    check(panel==Panel::None && game.stage==Stage::Running && game.remaining==30,"Play uses new settings");
+    check(panel==Panel::None && game.stage==Stage::Countdown && game.remaining==30,"Start grid uses new settings");
+    update(.33f);snap("count3");
+    key(SDLK_A);key(SDLK_UP);
+    check(game.stage==Stage::Countdown && game.picked==-1 && game.distance==0,"Red light locks controls and car");
+    update(1);snap("count2");
+    key(SDLK_ESCAPE);update(3);check(game.time<1.34f && panel==Panel::Pause,"Pause countdown");key(SDLK_ESCAPE);
+    update(1);snap("count1");
+    check(game.remaining==30 && game.distance==0,"No answer time or motion on grid");
+    update(.79f);snap("green");
+    check(game.stage==Stage::Countdown && game.remaining==30 && game.distance>0,"Green launch before quiz");
+    update(Race::countdown-game.time);
+    check(game.stage==Stage::Running && game.remaining==30,"Start after lights clear");
     update(1.25f);
     key(SDLK_ESCAPE);snap("pause");
     click(1028,617);snap("leave");
@@ -103,7 +124,8 @@ int App::runTests(const fs::path& path) {
     snap("editorHome");
     click(1280,107);check(panel==Panel::Home,"Editor X to menu");
     key(SDLK_ESCAPE);key(SDLK_RETURN);
-    check(panel==Panel::None && game.stage==Stage::Running && game.score==0 && game.lives==3,"Enter to race");
+    check(panel==Panel::None && game.stage==Stage::Countdown && game.score==0 && game.lives==3,"Enter to grid");
+    update(3.82f);
     snap("game");
     SDL_SetWindowSize(win,1366,768);snap("laptop");
     SDL_SetWindowSize(win,1600,900);
@@ -141,7 +163,7 @@ int App::runTests(const fs::path& path) {
     io.AddMousePosEvent(0,0);
     for(auto [code,index]:std::array<std::pair<SDL_Keycode,int>,6>{{
         {SDLK_A,0},{SDLK_W,1},{SDLK_D,2},{SDLK_LEFT,0},{SDLK_UP,1},{SDLK_RIGHT,2}}}) {
-        reset(); key(code);
+        start(); key(code);
         check(game.picked==index && game.lane==index,"Direct lane mapping");
         key(SDLK_A); key(SDLK_D);
         check(game.picked==index,"Lock lane after answering");
@@ -159,7 +181,7 @@ int App::runTests(const fs::path& path) {
     // Drive out of the centre, coast in the new lane, then cross both
     // lanes. Click the projected gate, not the original screen position.
     deck={original[1],original[2],original[3],original[4]};
-    reset();
+    start();
     update(1.25f);
     auto oldDistance=game.distance;
     key(SDLK_A);update(.293f);
@@ -196,6 +218,10 @@ int App::runTests(const fs::path& path) {
     update(1.9f);update(.6f);
     check(game.position==1 && game.camera==1,"Up returns to lane B");
     for(int hz:{30,60,144}) {
+        Race grid;grid.start(original,options);grid.grid();
+        for(int i=0;i<hz*4;i++) grid.tick(1.f/hz);
+        check(grid.stage==Stage::Running && std::abs(grid.remaining-14.68f)<.003f &&
+              std::abs(grid.distance-7.212)<.01,"Start and timer independent of display refresh");
         Race run;
         run.start(original,options);
         run.submit(1);
@@ -203,18 +229,30 @@ int App::runTests(const fs::path& path) {
         check(run.gateZ<0 && run.distance>20,"Cross the gate at any frame rate");
     }
     deck=original;
-    reset();update(7);
+    start();update(7);
     key(SDLK_SPACE);update(18);check(game.remaining==8,"Pause clock");
     key(SDLK_ESCAPE);update(8.1f);
     check(game.stage==Stage::Reveal && game.lives==2 && game.picked==-1,"Time out");
     update(3); key(SDLK_UP); update(3);key(SDLK_LEFT);update(3);
     check(panel==Panel::Result && !game.lives,"End after three misses");
-    key(SDLK_RETURN);
+    key(SDLK_RETURN);update(Race::countdown);
     for(const auto& q:deck) {
         key(q.key==0?SDLK_A:q.key==1?SDLK_W:SDLK_D);
         update(2.8f);
     }
+    check(panel==Panel::Victory && game.perfect() && game.score==1000,"Perfect score ceremony");
+    key(SDLK_D);update(.85f);snap("approach");
+    check(game.current==9 && game.score==1000 && game.stage==Stage::Finish,"Final score locked");
+    update(.8f);snap("crossing");
+    check(std::abs(game.distance-finishStart-23.3)<.001,"Kart crosses line at audio cue");
+    update(.97f);snap("wipe");update(.94f);snap("salute");
+    update(2.21f);snap("podium");
+    check(panel==Panel::Victory && game.score==1000,"Victory holds result");
+    update(1.5f);
     snap("result");
+    SDL_SetWindowSize(win,800,450);snap("resultSmall");
+    SDL_SetWindowSize(win,1920,810);snap("resultWide");
+    SDL_SetWindowSize(win,1600,900);frame();
     check(panel==Panel::Result && game.score==1000 && game.lives==3,"Finish and points");
     openEditor();
     act(Action::Reset);
@@ -225,13 +263,67 @@ int App::runTests(const fs::path& path) {
     storage::write(testFile,draft);
     check(storage::load(testFile)==draft,"UTF-8 file round trip");
     auto saved=draft;
-    auto rejects=[&](const char* data) {
+    auto chooser=[&](bool save,const char* const* paths) {
+        dialog=true;
+        key(SDLK_ESCAPE);
+        check(dialog && panel==Panel::Editor,"Block keys while file dialog is pending");
+        (save?questionFiles::saved:questionFiles::opened)(nullptr,paths,0);
+        SDL_Event e{};
+        check(SDL_PeepEvents(&e,1,SDL_GETEVENT,SDL_EVENT_USER,SDL_EVENT_USER)==1,"SDL dialog callback");
+        event(e);
+        check(!dialog,"Chooser completed on main thread");
+    };
+    auto copy=home/u8"Đề mới";auto output=home/u8"Đề mới.json";
+    auto name=storage::utf8(copy);
+    const char* savePaths[]={name.c_str(),nullptr};
+    const char* cancel[]={nullptr};
+    chooser(true,cancel);
+    check(!fs::exists(output) && draft==saved,"Cancel export");
+    chooser(true,savePaths);
+    check(storage::load(output)==saved && deck==original,"Export draft as JSON with extension");
+    draft[0].answers[1]="Bộ nhớ";
+    exportDraft(copy);snap("overwrite");
+    check(confirm==Action::Overwrite && storage::load(output)==saved,"Overwrite asks first");
+    click(635,558);
+    check(confirm==Action::None && storage::load(output)==saved,"Cancel overwrite");
+    exportDraft(copy);click(944,558);
+    check(storage::load(output)==draft && !fs::exists(home/"questions.json"),"Confirm overwrite isolated");
+    auto fileName=storage::utf8(testFile);const char* filesIn[]={fileName.c_str(),nullptr};
+    chooser(false,filesIn);snap("replace");
+    check(confirm==Action::Load && draft!=saved,"Ask before replacing unsaved changes");
+    click(635,558);check(draft!=saved && confirm==Action::None,"Decline import keeps draft");
+    chooser(false,filesIn);click(944,558);
+    check(draft==saved && deck==original && !fs::exists(home/"questions.json"),"Import is draft only");
+    chooser(false,cancel);check(draft==saved && confirm==Action::None,"Cancel import");
+    chooser(false,nullptr);snap("manual");
+    check(confirm==Action::ImportPath,"Linux chooser fallback");key(SDLK_ESCAPE);
+    exportDraft(home/"options.json");
+    check(!warning.empty() && storage::settings(home/"options.json").seconds==15 &&
+          fs::exists(home/"options.json") && confirm==Action::None,"Exclude managed settings");
+    exportDraft(home/"questions.json");
+    check(!warning.empty() && !fs::exists(home/"questions.json"),"Do not overwrite live deck");
+    exportDraft(home/"invalid.txt");
+    check(!warning.empty() && !fs::exists(home/"invalid.txt"),"Reject non-JSON output");
+    auto neighbor=output;
+    neighbor+=".tmp";
+    {std::ofstream(neighbor)<<"unchanged";}
+    storage::write(output,saved);
+    check(fs::exists(neighbor) && fs::file_size(neighbor)==9,"Never truncate a neighbouring temporary file");
+    fs::remove(neighbor);
+    storage::write(output,Deck(maxQuestions,saved[0]));
+    check(storage::load(output).size()==maxQuestions,"Full deck supported");fs::remove(output);
+    auto rejects=[&](const string& data) {
         std::ofstream(testFile)<<data;
         try {storage::load(testFile);}
         catch(const std::exception&) {return true;}
         return false;
     };
     check(rejects("[123]") && rejects("[invalid"),"Reject damaged question data");
+    check(rejects(string(32,'[')+string(32,']')),"Reject excessive nesting");
+    check(rejects(string(1048577,' ')),"Reject oversized deck");
+    check(rejects(R"([{"question":"1?","answers":["A","B","C"],"correct":"D"}])"),"Reject invalid correct letter");
+    loadDraft(testFile);
+    check(!warning.empty() && draft==saved && deck==original,"Invalid file preserves editor");
     act(Action::Sample);
     check(draft==original && deck==original,"Restore sample draft");
     draft=saved;
@@ -248,17 +340,31 @@ int App::runTests(const fs::path& path) {
     check(loaded.seconds==30 && !loaded.audio && loaded.shuffle,"Store settings");
     fs::remove(opts); fs::remove(testFile);
     deck=saved;
-    reset();
-    key(SDLK_W);update(3);
+    start();key(SDLK_A);update(3);
+    check(panel==Panel::Result && game.score==0 && game.lives==2,"No award on empty score");
+    snap("zero");
+    deck={saved.front(),saved.front()};
+    start();key(SDLK_W);update(3);key(SDLK_D);update(3);
+    check(panel==Panel::Victory && !game.perfect() && game.score==100,"Partial score after final miss");
+    update(1.1f);snap("approachRight");key(SDLK_SPACE);snap("partial");
+    check(panel==Panel::Result && game.score==100,"Skip to final standing");
+    deck=Deck(4,saved.front());
+    start();key(SDLK_UP);update(3);
+    for(int i=0;i<3;++i) {key(SDLK_A);update(3);}
+    check(panel==Panel::Result && !game.lives && game.score==100,"No ceremony if out of lives");
+    deck=saved;
+    start();key(SDLK_W);update(3);
+    check(panel==Panel::Victory,"Single question earns trophy");
+    click(1430,830);
     check(panel==Panel::Result && game.score==100,"One-question game");
-    click(959,723);
+    click(1130,817);
     check(panel==Panel::Home && homeChoice==0,"Results button to menu");
-    for(auto s:{Sound::Select,Sound::Go,Sound::Right,Sound::Wrong,Sound::Tick,Sound::Win,Sound::Loss,Sound::Timeout}) {
+    for(auto s:{Sound::Select,Sound::Count,Sound::Victory,Sound::Go,Sound::Right,Sound::Wrong,Sound::Tick,Sound::Win,Sound::Loss,Sound::Timeout}) {
         auto pcm=Audio::synth(s);
         check(!pcm.empty() && *std::max_element(pcm.begin(),pcm.end())>.05f,"Audible cues");
     }
     deck={{string(120,'W'),{string(40,'W'),string(40,'X'),string(40,'C')},0}};
-    reset();snap("long");
+    start();update(1);snap("long");
     SDL_SetWindowSize(win,1024,768);snap("small");
     SDL_SetWindowSize(win,1600,900);
     goHome();frame();click(375,709);

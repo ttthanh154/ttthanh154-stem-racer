@@ -11,8 +11,9 @@ constexpr ImU32 white=rgb(0xffffff), cyan=rgb(0x77ebff), gold=rgb(0xffdc31);
 constexpr ImU32 hues[3]={rgb(0x19eaff),rgb(0xffc636),rgb(0xe668ff)};
 constexpr const char* letters[]={"A","B","C"};
 using V=ImVec2;
-enum class Panel { Home, Settings, None, Pause, Editor, Result };
-enum class Action { None, CloseEditor, Reset, Sample, Delete, Jump, Leave };
+enum class Panel { Home, Settings, None, Pause, Editor, Victory, Result };
+enum class Action { None, CloseEditor, Reset, Sample, Delete, Jump, Leave,
+                    Load, ImportPath, ExportPath, Overwrite };
 enum class Icon { Next, Pause, Volume, Mute, File, Left, Right, Enter, Full, X, Check, Plus, Bin, Up, Down, Arrow, Restart };
 struct App {
     SDL_Window* win=nullptr;
@@ -24,7 +25,13 @@ struct App {
     bool active=true, testing=false;
     Options options;
     Race game;
-    Deck deck, draft;
+    Deck deck, draft, imported;
+    bool dialog=false;
+    string filePath;
+    void files(bool saving);
+    void loadDraft(const fs::path&);
+    void exportDraft(fs::path);
+    void fileEvent(const SDL_Event&);
     Panel panel=Panel::Home, previous=Panel::None;
     Action confirm=Action::None;
     int edit=0,jumpPage=0;
@@ -54,8 +61,18 @@ struct App {
     void draw();
     void world();
     void hud();
+    void startLights();
     void effects();
-    void car(float,float,float,bool showroom=false);
+    void car(float,float,float,bool showroom=false,float celebration=-1.f);
+    float finishTime=0;
+    double finishStart=0;
+    void finishRace();
+    void advanceFinish(float);
+    void victory();
+    void skipFinish();
+    bool live() const {
+        return panel==Panel::None || panel==Panel::Home || panel==Panel::Victory;
+    }
     void wing(float,float,float,float,float,float);
     float menuTime=0;
     int homeChoice=0;

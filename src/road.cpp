@@ -3,6 +3,7 @@
 #include <stdexcept>
 using namespace circuit;
 void drawCampus(App&,const Camera&);
+void drawMetro(App&,const Camera&);
 
 namespace {
 // A small seamless material, built once. Longitudinal streaks and the second
@@ -75,6 +76,7 @@ void App::road() {
     dl->AddRectFilledMultiColor(pos(-dx,v-56),pos(1600+dx,v+8),
         rgb(0xc6f6ff,0),rgb(0xc6f6ff,0),rgb(0xc6f6ff,198),rgb(0xc6f6ff,198));
     drawCampus(*this,cam);
+    drawMetro(*this,cam);
     auto old=dl->Flags;
     dl->Flags&=~ImDrawListFlags_AntiAliasedFill;
     dl->AddRectFilledMultiColor(pos(-dx,v+11),pos(1600+dx,v+162),

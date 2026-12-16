@@ -1,10 +1,16 @@
 #include "race.h"
 #include "json.hpp"
 #include <fstream>
+#include <cstdio>
+#include <random>
 #include <stdexcept>
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
+#else
+#include <cerrno>
+#include <fcntl.h>
+#include <unistd.h>
 #endif
 
 namespace storage {
@@ -22,7 +28,7 @@ static int length(const string& s) {
     return std::count_if(s.begin(),s.end(),[](unsigned char c){return (c&192)!=128;});
 }
 static bool controlChars(const string& s) {
-    return std::any_of(s.begin(),s.end(),[](unsigned char x){return x<32;});
+    return std::any_of(s.begin(),s.end(),[](unsigned char x){return x<32 || x==127;});
 }
 string error(const Question& q) {
     if(trim(q.text).empty()) return "Hãy nhập nội dung câu hỏi.";
@@ -31,37 +37,78 @@ string error(const Question& q) {
     for(int i=0;i<3;++i) {
         auto s=trim(q.answers[i]);
         if(s.empty()) return "Hãy nhập đủ ba đáp án.";
-        if(length(q.answers[i])>40 || controlChars(s)) return "Mỗi đáp án tối đa 40 ký tự trên một dòng.";
+        if(length(q.answers[i])>40 || controlChars(q.answers[i])) return "Mỗi đáp án tối đa 40 ký tự trên một dòng.";
         for(int j=0;j<i;++j) if(s==trim(q.answers[j])) return "Các đáp án phải khác nhau.";
     }
     return {};
 }
 static json read(const fs::path& path) {
-    std::ifstream file(path,std::ios::binary);
-    if(!file) throw runtime_error("Không đọc được tệp.");
-    file.seekg(0,std::ios::end);
-    if(file.tellg()>1024*1024) throw runtime_error("Tệp lớn hơn 1 MB.");
+    std::error_code ec;
+    if(!fs::is_regular_file(path,ec)) throw runtime_error("Không tìm thấy tệp dữ liệu.");
+    std::ifstream file(path,std::ios::binary|std::ios::ate);
+    const std::streamoff bytes=file.tellg();
+    if(bytes<0) throw runtime_error("Không đọc được tệp.");
+    if(bytes>1024*1024) throw runtime_error("Tệp lớn hơn 1 MB.");
+    // Bound the actual read as well as the initial size check. Stop before
+    // building a large tree from a deeply nested or unusually dense file.
+    string input(static_cast<size_t>(bytes),'\0');
     file.seekg(0);
-    auto value=json::parse(file,nullptr,false);
-    if(value.is_discarded()) throw runtime_error("Dữ liệu đã lưu không hợp lệ.");
+    if(!file.read(input.data(),bytes) || file.peek()!=std::char_traits<char>::eof())
+        throw runtime_error("Không thể đọc hết tệp. Hãy thử lại.");
+    int events=0;
+    auto limit=[&](int depth,json::parse_event_t,json&) {
+        if(depth>6 || ++events>maxQuestions*24)
+            throw runtime_error("Cấu trúc dữ liệu quá phức tạp cho bộ câu hỏi.");
+        return true;
+    };
+    auto value=json::parse(input,limit,false);
+    if(value.is_discarded()) throw runtime_error("Dữ liệu JSON không hợp lệ.");
     return value;
 }
 static void save(const fs::path& path,const json& value) {
-    auto temp=path;
-    temp+=".tmp";
-    std::ofstream out(temp,std::ios::binary|std::ios::trunc);
-    if(!out) throw runtime_error("Không mở được tệp để ghi.");
-    out<<value.dump(2)<<'\n';
-    out.close();
-    if(!out) throw runtime_error("Không ghi được tệp. Hãy kiểm tra dung lượng đĩa.");
+    string contents;
+    try { contents=value.dump(2)+'\n'; }
+    catch(const json::exception&) { throw runtime_error("Nội dung cần dùng mã hóa UTF-8."); }
+    // Exclusive creation in the destination directory prevents following a
+    // pre-existing symlink or truncating someone else's .tmp file. Do not
+    // remove anything unless this call created the temporary file.
+    std::random_device random;
+    for(int attempt=0;attempt<8;attempt++) {
+        auto temp=path.parent_path()/(".stem-"+std::to_string(random())+"-"+std::to_string(random())+".tmp");
 #ifdef _WIN32
-    bool ok=MoveFileExW(temp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
+        HANDLE file=CreateFileW(temp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+        if(file==INVALID_HANDLE_VALUE) {
+            if(GetLastError()==ERROR_FILE_EXISTS) continue;
+            break;
+        }
+        DWORD written=0;
+        bool ok=WriteFile(file,contents.data(),static_cast<DWORD>(contents.size()),&written,nullptr)
+             && written==contents.size() && FlushFileBuffers(file);
+        if(!CloseHandle(file)) ok=false;
+        if(ok && MoveFileExW(temp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))
+            return;
+        DeleteFileW(temp.c_str());
 #else
-    std::error_code error;
-    fs::rename(temp,path,error);
-    bool ok=!error;
+        int fd=::open(temp.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0600);
+        if(fd<0) {
+            if(errno==EEXIST) continue;
+            break;
+        }
+        size_t written=0;
+        while(written<contents.size()) {
+            auto n=::write(fd,contents.data()+written,contents.size()-written);
+            if(n<0 && errno==EINTR) continue;
+            if(n<=0) break;
+            written+=size_t(n);
+        }
+        bool ok=written==contents.size() && ::fsync(fd)==0;
+        if(::close(fd)!=0) ok=false;
+        if(ok && ::rename(temp.c_str(),path.c_str())==0) return;
+        ::unlink(temp.c_str());
 #endif
-    if(!ok) throw runtime_error("Không thể lưu. Hãy kiểm tra quyền ghi tệp.");
+        break;
+    }
+    throw runtime_error("Không thể lưu. Hãy kiểm tra quyền ghi và dung lượng đĩa.");
 }
 Deck load(const fs::path& path) {
     auto data=read(path);

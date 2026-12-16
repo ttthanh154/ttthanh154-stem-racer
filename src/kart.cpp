@@ -26,7 +26,7 @@ constexpr Finish blue{0x0945ed,1}, lightBlue{0x108aff,1}, navy{0x061860,.64f},
 
 // Bake sky reflection, sun glints and a rim light into the projected vertices.
 // The highlights travel over the surface as its orientation changes.
-ImU32 shade(P n,Finish m,bool studio,float light) {
+ImU32 shade(P n,Finish m,bool studio,float light,bool podium) {
     if(m.polish<0) return rgb(m.paint);
     float key=sat(dot(n,{-.46f,.75f,.47f}));
     float spec=sat(dot(n,{-.37f,.52f,.77f}));
@@ -45,6 +45,15 @@ ImU32 shade(P n,Finish m,bool studio,float light) {
         float strip=sq(sat(1-std::abs(n.x-light)*5))*sat(2*n.y+.22f);
         float sheen=m.polish*(45*strip+20*fresnel);
         float bounce=(60*fresnel+36*sat(-n.y))*(.45f+.55f*m.polish);
+        if(podium) {
+            // Gold spotlights skim the clearcoat, leaving the shadows
+            // cool and the two sponsor decals true to their printed colours.
+            float glint=highlight(sat(dot(n,{.76f,.56f,.33f})));
+            float gold=(61*fresnel+32*strip+145*glint)*(.25f+.75f*m.polish);
+            return IM_COL32(std::min(255,int((p>>16)*a+b+sheen+gold)),
+                std::min(255,int((p>>8&255)*a+.95f*b+sheen+.68f*gold+.23f*bounce)),
+                std::min(255,int((p&255)*(a+.12f)+b*.85f+sheen*.77f+.59f*bounce)),255);
+        }
         return IM_COL32(std::min(255,int((p>>16)*a+b*.84f+sheen)),
             std::min(255,int((p>>8&255)*a+b+sheen+.81f*bounce)),
             std::min(255,int((p&255)*(a+.14f)+b*1.12f+sheen+bounce)),255);
@@ -80,11 +89,11 @@ struct Model {
         float s=k*620/(620-q.z);
         return {x+q.x*s,y-q.y*s,q.z};
     }
-    bool studio=false;
+    bool studio=false,podium=false;
     float light=0, bias=0;
     int vertex(P p,P n,Finish m) {
         P q=project(p);
-        g.points.push_back({app.pos(q.x,q.y),q.z+bias,shade(orient(n),m,studio,light)});
+        g.points.push_back({app.pos(q.x,q.y),q.z+bias,shade(orient(n),m,studio,light,podium)});
         return int(g.points.size())-1;
     }
     // Sort by view depth in a fixed array instead of comparing every
@@ -364,7 +373,46 @@ void body(Model& m,float s,float spring) {
     m.bias=0;
 }
 
-void pilot(Model& m,P shoulder,P head,float steer,float look) {
+// A shoulder swing leads the fist. Keeping both bone lengths constant
+// avoids a stretching sleeve as the glove rises from the steering yoke.
+void salute(Model& m,P joint,P grip,float time,float pump) {
+    float reach=smooth(time/.57f);
+    float bend=smooth((time-.08f)/.49f);
+    P rest={22,-18,-14};
+    P upper=unit(rest*(1-reach)+P{33,5+16*pump,-7}*reach);
+    P elbow=joint+upper*32;
+    P aim=unit({.49f+.09f*std::sin(2.1f*time),1,-.49f+.35f*pump});
+    P fore=unit(unit(grip-joint-rest)*(1-bend)+aim*bend);
+    P glove=elbow+fore*48;
+    m.bias=15;
+    m.ball(joint,17,blue);
+    m.bias=21;
+    m.lathe(joint,upper,{{0,16,blue},{6,17,pearl},{11,16,blue},{21,15,blue},
+                          {25,15,pearl},{29,14,navy},{32,13,navy}},14);
+    m.bias=24;
+    m.ball(elbow,15,navy);
+    m.bias=28;
+    m.lathe(elbow,fore,{{0,13,blue},{7,15,blue},{11,16,pearl},{24,14,pearl},
+                        {28,12,navy},{30,15,blue},{34,15,lit},{36,15,navy},{40,11,navy}},16);
+    // The clenched glove rotates with the wrist. Four rounded knuckle
+    // plates cover the fingers, with the thumb folded against the palm.
+    P across=unit(cross(fore,{0,.44f,1}));
+    P back=cross(across,fore);
+    m.bias=34;
+    m.lathe(glove,fore,{{-12,10,navy},{-9,13,blue},{-3,16,pearl},
+                        {7,16,blue},{12,13,navy},{13,0,navy}},18,0,.92f);
+    m.bias=44;
+    for(int i=0;i<4;++i) {
+        P base=glove+across*((i-1.5f)*8.3f)+fore*(9-(i==3?2.f:0.f));
+        m.lathe(base,back,{{-8,0,navy},{-7,4,blue},{0,4,pearl},
+                           {8,4,pearl},{11,3,pearl},{12,0,pearl}},10);
+    }
+    m.ball(glove-across*13+fore*2-back*3,6.5f,blue);
+    m.ball(glove-across*10+fore*4-back*8,5.5f,pearl);
+    m.bias=0;
+}
+
+void pilot(Model& m,P shoulder,P head,float steer,float look,float time,float pump) {
     m.lathe(shoulder,{0,1,0},{{-52,20,navy},{-42,33,blue},{-36,34,pearl},
         {-14,36,pearl},{5,40,pearl},{13,33,pearl},{20,19,navy},{28,17,steel},{34,12,steel}},20,0,.80f);
     // A tilted steering yoke sits between the gloves. Its raised grips turn
@@ -376,6 +424,11 @@ void pilot(Model& m,P shoulder,P head,float steer,float look) {
         P axis=hand-root;
         float length=std::sqrt(dot(axis,axis));
         m.lathe(root,axis,{{0,6,steel},{26,6,navy},{40,8,carbon},{length,8,carbon}},12);
+        if(m.podium && s>0) {
+            m.ball(hand,8,carbon);
+            salute(m,arm,hand,time,pump);
+            continue;
+        }
         if(m.studio) m.bias=19;
         m.ball(arm,17,blue);
         if(m.studio) m.bias=27;
@@ -435,8 +488,10 @@ void jersey(App& app,const Model& m,P shoulder,float flow,float t) {
 }
 } // namespace
 
-void App::car(float x,float bottom,float w,bool showroom) {
-    float t=showroom?menuTime:game.time,rt=game.reveal;
+void App::car(float x,float bottom,float w,bool showroom,float celebration) {
+    bool podium=celebration>=0;
+    showroom=showroom || podium;
+    float t=podium?celebration:showroom?menuTime:game.time,rt=game.reveal;
     float boost=!showroom && game.correct()?smooth((rt-.3f)*4)*(1-smooth((rt-1.2f)*2)):0;
     float bump=!showroom && game.picked>=0 && !game.correct()?std::sin(pi*sat((rt-.52f)*2.6f)):0;
     float steer=std::tanh(.38f*game.velocity);
@@ -447,7 +502,21 @@ void App::car(float x,float bottom,float w,bool showroom) {
     float k=w/300;
     float thrust=smooth(game.speed/8.f);
     float look=0;
-    if(showroom) {
+    float pump=0;
+    if(podium) {
+        // One strong lift, followed by shorter fist pumps and relaxed
+        // holds while the camera tracks slowly across the rear wing.
+        float beat=std::fmod(std::max(0.f,t-.53f),3.4f);
+        auto dip=[&](float at){return sq(sat(1-sq((beat-at)/.34f)));};
+        pump=smooth(t/.49f)*(1-.92f*dip(.64f)-.68f*dip(1.27f));
+        yaw=.37f+.108f*std::sin(.58f*t+.12f);
+        pitch=.236f+.011f*std::cos(.67f*t);
+        roll=0;
+        spring=.62f*std::sin(t*3.3f)+.57f*pump;
+        steer=-.17f;
+        look=.19f*std::sin(t*1.42f)+.12f*pump;
+        thrust=.13f+.022f*std::sin(3.3f*t);
+    } else if(showroom) {
         // A slow orbit, idle suspension and a separate neck pivot so the
         // pilot can glance to the side without steering the entire kart.
         yaw=.47f+.145f*std::sin(.53f*t+.42f);
@@ -463,6 +532,7 @@ void App::car(float x,float bottom,float w,bool showroom) {
     static thread_local Geometry geometry;
     Model m(*this,geometry,x+9*bump*std::sin(32*t),bottom-25*bump*k,w,yaw,pitch,roll);
     m.studio=showroom;
+    m.podium=podium;
     if(showroom) m.light=.62f*std::sin(.65f*t+.51f);
     auto glow=[&](P p,float width,float height,ImU32 color) {
         pic("aura",p.x-width*k*.5f,p.y-height*k*.5f,width*k,height*k,color);
@@ -487,8 +557,9 @@ void App::car(float x,float bottom,float w,bool showroom) {
         body(m,s,spring);
     }
     P shoulder{6*steer,145+spring,-55-3*boost},head=shoulder+P{6*steer,59+.66f*std::sin(10*t),0};
+    if(podium) shoulder=shoulder+P{-3.7f*pump,2.25f*pump,2*std::sin(1.56f*t)};
     if(showroom) head=shoulder+P{look*10,59+1.3f*std::sin(2.55f*t-.7f),-2*std::sin(1.3f*t)};
-    pilot(m,shoulder,head,steer,look);
+    pilot(m,shoulder,head,steer,look,t,pump);
     m.flush();
     jersey(*this,m,shoulder,.28f+.48f*thrust+boost*.46f+.2f*std::abs(steer),showroom?.35f*t:t);
     auto lamp=m.project(head+P{0,59,0});

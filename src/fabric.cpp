@@ -2,6 +2,7 @@
 #include "camera.h"
 #include "fabric.h"
 using namespace circuit;
+void drawAirTraffic(App&,const Camera&);
 
 void App::flags() {
     Camera cam(game);
@@ -35,6 +36,8 @@ void App::flags() {
         sprig("hedge",s*(9.37f+.19f*k),z,-.1f,5.35f,1.5f+.141f*k,k%2?white:rgb(0xcdfff2));
     });
 
+    // The aircraft fly down the corridor between the trees and flags.
+    drawAirTraffic(*this,cam);
     // The same gust travels down the track. The top and luff are pinned,
     // leaving the fly free to lift and billow in world space.
     row(8.5f,92,[&](int s,int i,float z) {

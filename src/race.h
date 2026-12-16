@@ -31,7 +31,7 @@ namespace storage {
     string utf8(const fs::path&);
 }
 
-enum class Stage { Ready, Running, Reveal, Finish };
+enum class Stage { Ready, Countdown, Running, Reveal, Finish };
 struct Race {
     Deck order;
     int current=0, score=0, lives=3, lane=1, picked=-1;
@@ -44,9 +44,15 @@ struct Race {
     Stage stage=Stage::Ready;
     int seconds=15;
     void start(const Deck& deck, Options opt);
+    void grid() { stage=Stage::Countdown; speed=0; }
+    static constexpr float green=3.f, countdown=green+.68f;
     const Question& question() const { return order.at(current); }
     bool accepting() const { return stage==Stage::Ready || stage==Stage::Running; }
     bool correct() const { return picked==question().key; }
+    bool earnedFinish() const {
+        return lives>0 && score>0 && current+1==int(order.size());
+    }
+    bool perfect() const { return score==int(order.size())*100; }
     bool submit(int target);
     void advance();
     void tick(float dt);

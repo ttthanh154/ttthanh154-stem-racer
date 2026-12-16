@@ -59,7 +59,7 @@ void App::settings() {
     line(457,375,1143,375,rgb(0x2a4476),1.5f);
     if(switchRow(*this,"Hiệu ứng âm thanh",425,options.audio)) {
         options.audio=!options.audio;
-        if(options.audio) sound(Sound::Go);
+        if(options.audio) sound(Sound::Select);
         else audio.close();
         storeOptions();
     }
@@ -111,9 +111,9 @@ void App::menu() {
     }
 }
 void App::results() {
-    modal(446,113,708,674,game.lives>0?"Đã về đích!":"Hết lượt chơi");
+    modal(446,113,708,674,game.lives>0?"Thử lại nhé!":"Hết lượt chơi");
     pic("aura",569,188,462,283,rgb(0x156df5,140));
-    pic("cup",728,242,144,144);
+    pic("kart",720,237,160,155);
     text(std::to_string(game.score)+" điểm",800,435,74,cyan);
     text("Đúng "+std::to_string(game.score/100)+" / "+std::to_string(game.current+1)+" câu đã chơi",800,508,34);
     text("Còn "+std::to_string(game.lives)+" lượt  •  Bộ "+std::to_string(game.order.size())+" câu",800,555,27,rgb(0xb9d4ff),.5f,false);

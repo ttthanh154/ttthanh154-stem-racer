@@ -7,6 +7,9 @@ out=release/STEM-Racer-demo.mp4
 if [[ ${1:-} == --menu ]]; then
     export STEM_MENU_ONLY=1
     out=release/STEM-Racer-Menu.mp4
+elif [[ ${1:-} == --highlights ]]; then
+    export STEM_HIGHLIGHTS=1
+    out=release/STEM-Racer-1.3.mp4
 fi
 echo "Frames: $frames"
 STEM_MOVIE=1 STEM_TEST_GPU=1 SDL_VIDEO_DRIVER=offscreen ./build/portable/STEM-Racer --self-test "$frames"

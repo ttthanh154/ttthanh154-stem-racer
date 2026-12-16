@@ -41,6 +41,18 @@ void Race::advance() {
 void Race::tick(float dt) {
     using namespace circuit;
     if(stage==Stage::Finish || dt<=0) return;
+    if(stage==Stage::Countdown) {
+        float wait=std::min(dt,countdown-time);
+        time+=wait;
+        // The launch runs for the duration of the green lamps. Answer
+        // input and the quiz timer both unlock once the track is clear.
+        float run=std::max(0.f,time-green);
+        speed=9.f*(1-std::exp(-5.f*run));
+        distance=9*run-.2f*speed;
+        if(time<countdown) return;
+        stage=Stage::Running;
+        dt-=wait;
+    }
     if(accepting()) {
         if(stage==Stage::Running) dt=std::min(dt,remaining);
         time+=dt;

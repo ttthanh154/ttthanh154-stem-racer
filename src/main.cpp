@@ -9,7 +9,7 @@ static fs::path utf8path(const char* p){ return fs::path(reinterpret_cast<const 
 
 void App::init(bool headless) {
     testing=headless;
-    SDL_SetAppMetadata("STEM Racer","1.2.0","vn.pytalents.stemracer");
+    SDL_SetAppMetadata("STEM Racer","1.3.0","vn.pytalents.stemracer");
     if(!SDL_Init(SDL_INIT_VIDEO)) throw std::runtime_error(SDL_GetError());
     assets=utf8path(SDL_GetBasePath())/"assets";
     if(!testing) {
@@ -75,14 +75,15 @@ void App::storeOptions() {
     catch(const std::exception& e) {notify(e.what());}
 }
 void App::reset() {
+    finishTime=0;
     game.start(deck,options);
-    game.stage=Stage::Running;
-    arrival=1;
+    game.grid();
+    arrival=0;
     panel=Panel::None;
     previous=Panel::None;
     confirm=Action::None;
     toast=0;
-    sound(Sound::Go);
+    sound(Sound::Count);
 }
 void App::togglePause() {
     if(panel==Panel::Pause) panel=Panel::None;
@@ -94,8 +95,10 @@ void App::answer(int target) {
 void App::event(SDL_Event& e) {
     ImGui_ImplSDL3_ProcessEvent(&e);
     switch(e.type) {
+        case SDL_EVENT_USER: fileEvent(e);break;
         case SDL_EVENT_QUIT:
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+            if(dialog) break;
             if(panel==Panel::Editor && draft!=deck) closeEditor();
             else running=false;
             break;
@@ -103,17 +106,26 @@ void App::event(SDL_Event& e) {
         case SDL_EVENT_WINDOW_RESTORED: minimized=false;break;
         case SDL_EVENT_WINDOW_FOCUS_LOST:
             active=false;
+            if(panel==Panel::Victory && audio.stream) SDL_PauseAudioStreamDevice(audio.stream);
             if(!testing && panel==Panel::None && game.stage!=Stage::Ready) panel=Panel::Pause;
             break;
-        case SDL_EVENT_WINDOW_FOCUS_GAINED: active=true;break;
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+            active=true;
+            if(panel==Panel::Victory && audio.stream) SDL_ResumeAudioStreamDevice(audio.stream);
+            break;
         case SDL_EVENT_MOUSE_MOTION:
             if(panel==Panel::Home && (e.motion.xrel || e.motion.yrel)) keyboardFocus=false;
             break;
         case SDL_EVENT_KEY_DOWN: {
-            if(e.key.repeat) break;
+            if(e.key.repeat || dialog) break;
             auto key=e.key.key;
             if(key==SDLK_F11) {
                 SDL_SetWindowFullscreen(win,!(SDL_GetWindowFlags(win)&SDL_WINDOW_FULLSCREEN));
+                break;
+            }
+            if(panel==Panel::Victory) {
+                if(key==SDLK_ESCAPE || key==SDLK_SPACE || key==SDLK_RETURN || key==SDLK_KP_ENTER)
+                    skipFinish();
                 break;
             }
             if(key==SDLK_ESCAPE) {
@@ -159,17 +171,24 @@ void App::event(SDL_Event& e) {
 }
 void App::update(float dt) {
     toast=std::max(0.f,toast-dt);
+    if(panel==Panel::Victory) {advanceFinish(dt);return;}
     if(panel==Panel::Home) {
         menuTime+=std::min(dt,.1f);
         for(int i=0;i<4;i++) choiceGlow[i]+=((i==homeChoice?1.f:0.f)-choiceGlow[i])*(-std::expm1(-17.f*dt));
     }
     if(panel!=Panel::None) return;
-    arrival=std::min(1.f,arrival+dt*3.6f);
+    if(game.stage!=Stage::Countdown) arrival=std::min(1.f,arrival+dt*3.6f);
     int before=int(std::ceil(game.remaining));
+    int lamp=int(game.time);
     auto phase=game.stage;
     game.tick(dt);
+    if(phase==Stage::Countdown) {
+        if(lamp<int(Race::green) && game.time>=Race::green) sound(Sound::Go);
+        else if(game.time<Race::green && lamp!=int(game.time)) sound(Sound::Count);
+        if(game.stage==Stage::Running) arrival=1;
+    }
     if(phase==Stage::Reveal && game.stage==Stage::Running) arrival=0;
-    if(game.stage==Stage::Finish) { panel=Panel::Result; sound(game.lives>0?Sound::Win:Sound::Loss); }
+    if(game.stage==Stage::Finish) finishRace();
     else if(phase==Stage::Running && game.stage==Stage::Reveal) sound(Sound::Timeout);
     else if(game.stage==Stage::Running && game.remaining<=3 && before!=std::ceil(game.remaining)) sound(Sound::Tick);
 }
@@ -182,13 +201,21 @@ void App::draw() {
     hovered=false;
     mx=(io.MousePos.x-ox)/scale;
     my=(io.MousePos.y-oy)/scale;
-    clicked=ImGui::IsMouseClicked(0);
+    clicked=ImGui::IsMouseClicked(0) && !dialog;
     dl=ImGui::GetBackgroundDrawList();
     Panel original=panel;
-    if(inShowroom()) mainMenu();
-    else { world(); hud(); }
+    bool awarded=game.earnedFinish() && (panel==Panel::Result ||
+                 (panel==Panel::Editor && previous==Panel::Result));
+    if(panel==Panel::Victory || awarded) victory();
+    else if(inShowroom()) mainMenu();
+    else {
+        world();
+        if(game.stage!=Stage::Countdown) hud();
+        if(game.stage==Stage::Countdown) startLights();
+    }
     if(panel!=original) clicked=false;
-    if(panel!=Panel::None && panel!=Panel::Home) {
+    if(panel==Panel::Settings || panel==Panel::Pause || panel==Panel::Editor ||
+       (panel==Panel::Result && !awarded && original==Panel::Result)) {
         dl->AddRectFilled({0,0},io.DisplaySize,rgb(0x010b29,184));
         if(panel==Panel::Settings) settings();
         else if(panel==Panel::Pause) menu();
@@ -242,7 +269,7 @@ int main(int argc,char** argv) {
             last=now;
             app.frame();
             // Sleep between presentations, never spin. Menus wake on input.
-            bool live=app.panel==Panel::None || app.panel==Panel::Home;
+            bool live=app.live();
             int cap=live?60:30;
             Uint64 target=now+1000000000u/cap;
             Uint64 done=SDL_GetTicksNS();
@@ -251,11 +278,12 @@ int main(int argc,char** argv) {
                 // Only the text cursor, input and notifications need menu redraws.
                 int wait=app.panel==Panel::Editor?87:450;
                 if(SDL_WaitEventTimeout(&event,wait)) app.event(event);
-                if(app.panel==Panel::None || app.panel==Panel::Home) last=SDL_GetTicksNS();
+                if(app.live()) last=SDL_GetTicksNS();
             }
         }
         app.shutdown();
     } catch(const std::exception& e) {
+        app.audio.close();
         std::cerr<<e.what()<<std::endl;
         if(!test) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"STEM Racer",e.what(),nullptr);
         return 1;

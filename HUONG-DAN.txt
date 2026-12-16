@@ -19,13 +19,18 @@ Với các bản giải nén, giữ thư mục assets và thư viện SDL3 cạn
 MENU CHÍNH
 Dùng chuột hoặc phím ↑ và ↓ để chọn, nhấn Enter để xác nhận.
 
-    Chơi ngay      Bắt đầu lượt mới và tính giờ từ câu đầu tiên.
+    Chơi ngay      Đưa xe vào vạch xuất phát.
     Bộ câu hỏi     Soạn câu hỏi, chọn đáp án đúng và lưu trên máy.
     Cài đặt        Chọn thời gian, trộn câu, âm thanh và toàn màn hình.
     Thoát          Đóng trò chơi.
 
 Thời gian, trộn câu và âm thanh được lưu tự động. Chế độ toàn màn hình
 áp dụng cho lần mở game hiện tại. Dùng phím F11 để chuyển nhanh.
+
+XUẤT PHÁT
+Sau nhịp 3 – 2 – 1, đèn chuyển xanh và xe tăng tốc. Đợi câu hỏi
+xuất hiện để chọn làn. Thời gian đếm ngược không tính vào giờ làm bài.
+Bạn có thể nhấn Esc để tạm dừng ngay cả lúc đếm ngược.
 
 CHỌN LÀN
 Mỗi lần nhấn chốt một đáp án, không cần nhấn Enter.
@@ -49,6 +54,11 @@ tiếp theo. Chọn Chơi lại để dùng ngay thiết lập mới. Chọn Men
 và xác nhận để kết thúc lượt đang đua. Ở màn kết quả, bạn có thể nhấn
 Esc để về menu chính.
 
+VỀ ĐÍCH
+Hoàn thành bộ câu hỏi với ít nhất 100 điểm và còn lượt để nhận cúp.
+Nếu đúng tất cả các câu, bạn được vinh danh Vô địch. Chọn Bỏ qua
+hoặc nhấn Enter, Esc hay phím cách để chuyển thẳng đến kết quả.
+
 TỰ SOẠN NỘI DUNG
 1. Mở Bộ câu hỏi. Dùng mũi tên trái hoặc phải để đổi câu. Bấm vào số
    câu ở giữa để chuyển nhanh đến câu bất kỳ. Chọn Tạo bộ mới nếu
@@ -63,3 +73,24 @@ TỰ SOẠN NỘI DUNG
 Chọn Bộ mẫu để lấy lại 10 câu STEM có sẵn. Bấm Esc hoặc dấu × để
 đóng trình soạn và quay lại. Bộ đã lưu chỉ thay đổi khi bạn nhấn
 Lưu và chơi. Câu hỏi và thiết lập được giữ trên máy của bạn.
+
+TRAO ĐỔI BỘ ĐỀ DẠNG JSON
+• Mở Bộ câu hỏi, chọn Nhập đề rồi chọn tệp .json. Kiểm tra bản nháp
+  trước khi nhấn Lưu và chơi. Nếu có thay đổi chưa lưu, trò chơi sẽ
+  hỏi trước khi thay bản nháp. Đề lỗi không làm mất nội dung đang soạn.
+• Chọn Xuất đề để tạo bản sao của bộ đang soạn. Phải điền đủ các câu
+  và chọn đáp án đúng. Nếu đích đã tồn tại, kiểm tra tên tệp và xác
+  nhận trước khi ghi đè. Bạn có thể giữ nhiều bộ ở các tệp khác nhau.
+• Nếu hệ thống không mở được hộp chọn tệp, nhập đường dẫn đầy đủ.
+• Tệp dùng UTF-8, dung lượng tối đa 1 MiB, có 1–200 câu. Ví dụ
+
+[
+  {
+    "question": "Một byte gồm bao nhiêu bit?",
+    "answers": ["4 bit", "8 bit", "16 bit"],
+    "correct": "B"
+  }
+]
+
+Ba phần tử trong answers lần lượt là A, B, C. Trường correct là
+một chữ cái in hoa A, B hoặc C. Xem thêm tệp mẫu assets/stem.json.

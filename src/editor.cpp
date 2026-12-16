@@ -1,4 +1,5 @@
 #include "app.h"
+#include "question_files.h"
 #include <algorithm>
 #include <cstring>
 
@@ -16,10 +17,13 @@ void App::openEditor() {
     edit=0;
     warning.clear();
     draft=deck;
+    imported.clear();
+    filePath.clear();
     confirm=Action::None;
     toast=0;
 }
 void App::closeEditor() {
+    if(dialog) return;
     if(deck==draft) act(Action::CloseEditor);
     else confirm=Action::CloseEditor;
 }
@@ -31,6 +35,12 @@ void App::act(Action action) {
     } else if(action==Action::CloseEditor) {
         panel=previous;
         draft.clear();
+        imported.clear();
+        filePath.clear();
+    } else if(action==Action::Load && !imported.empty()) {
+        draft=std::move(imported);
+        edit=0;
+        notify("Đã nhập "+std::to_string(draft.size())+" câu. Chọn “Lưu và chơi” để sử dụng.");
     } else if(action==Action::Reset) {
         edit=0;
         draft=Deck(1);
@@ -79,18 +89,22 @@ void App::questionPicker() {
     } else if(button("Quay lại",681,y+h-80,238,49)) confirm=Action::None;
 }
 void App::editor() {
+    if(questionFiles::prompt(*this)) return;
+    if(confirm!=Action::Load && !imported.empty()) imported.clear();
     if(confirm==Action::Jump) {questionPicker();return;}
     if(confirm!=Action::None) {
-        bool del=confirm==Action::Delete,close=confirm==Action::CloseEditor;
+        bool del=confirm==Action::Delete,close=confirm==Action::CloseEditor,load=confirm==Action::Load;
         string title=del?"Xóa câu "+std::to_string(edit+1)+"?":close?"Bỏ thay đổi?":
-                     confirm==Action::Reset?"Tạo bộ mới?":"Dùng bộ mẫu?";
+                     load?"Nhập đề mới?":confirm==Action::Reset?"Tạo bộ mới?":"Dùng bộ mẫu?";
         modal(437,236,726,420,title);
         text(del?"Câu hỏi này sẽ bị xóa khỏi bản nháp.":close?"Các thay đổi chưa lưu sẽ bị bỏ.":
-            "Bản nháp hiện tại sẽ được thay thế.",800,404,30);
+             load?"Thay bản nháp chưa lưu bằng "+std::to_string(imported.size())+" câu mới?":
+             "Bản nháp hiện tại sẽ được thay thế.",800,404,30);
         text("Bộ đã lưu chỉ thay đổi khi nhấn “Lưu và chơi”.",800,456,25,muted,.5f,false);
+        string accept=del?"Xóa câu":close?"Bỏ thay đổi":load?"Nhập đề":
+                      confirm==Action::Reset?"Tạo bộ mới":"Dùng bộ mẫu";
         if(button("Quay lại",492,531,283,65)) confirm=Action::None;
-        if(button(del?"Xóa câu":close?"Bỏ thay đổi":confirm==Action::Reset?"Tạo bộ mới":"Dùng bộ mẫu",824,531,283,65,true))
-            act(confirm);
+        else if(button(accept,824,531,283,65,true)) act(confirm);
         return;
     }
     modal(264,50,1072,800,"Bộ câu hỏi");
@@ -188,10 +202,12 @@ void App::editor() {
         text(label,x+w/2,782,26,over?cyan:muted);
         if(over && clicked) confirm=action;
     };
-    link(296,180,"Tạo bộ mới",Action::Reset);
-    line(493,769,493,795,rgb(0x395781),2);
-    link(511,155,"Bộ mẫu",Action::Sample);
-    if(button("Lưu và chơi",970,750,318,66,true,Icon::Next) && validate()) {
+    link(296,159,"Tạo bộ mới",Action::Reset);
+    line(461,769,461,795,rgb(0x395781),2);
+    link(469,120,"Bộ mẫu",Action::Sample);
+    if(button("Nhập đề",621,754,163,56,false,Icon::Down)) files(false);
+    if(button("Xuất đề",797,754,163,56,false,Icon::Up)) files(true);
+    if(button("Lưu và chơi",982,750,306,66,true,Icon::Next) && validate()) {
         try {
             auto path=home/"questions.json";
             storage::write(path,draft);
