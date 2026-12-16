@@ -1,0 +1,33 @@
+name: Attach verified STEM Racer 1.0.0 packages
+on:
+  push:
+    branches: [downloads]
+    paths: ['.github/workflows/upload-v1.0.0.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    # Only attach files on the initial publication of this release.
+    if: github.event.before == '62b7d0ef97448355051bbe1caa6fee7b8c7670b8017a720cc65f7143eec82817'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check packages against the original SHA-256 manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in SHA256SUMS.txt setup.exe STEM-Racer-Windows-x64.zip STEM-Racer-Linux-x64.tar.gz STEM-Racer-Source.zip; do
+            curl --retry 3 -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/downloads/v1.0.0/$file" -o "$file"
+          done
+          echo 'c6f594decfa6def1d274c8c7c49993481dab78a1d973244ed5f726a349ca8b13  SHA256SUMS.txt' | sha256sum -c -
+          sha256sum -c SHA256SUMS.txt
+      - name: Attach files to the draft for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release upload v1.0.0 --repo "$GITHUB_REPOSITORY" setup.exe STEM-Racer-Windows-x64.zip STEM-Racer-Linux-x64.tar.gz STEM-Racer-Source.zip SHA256SUMS.txt
