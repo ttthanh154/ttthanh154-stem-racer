@@ -11,8 +11,8 @@ constexpr ImU32 white=rgb(0xffffff), cyan=rgb(0x77ebff), gold=rgb(0xffdc31);
 constexpr ImU32 hues[3]={rgb(0x19eaff),rgb(0xffc636),rgb(0xe668ff)};
 constexpr const char* letters[]={"A","B","C"};
 using V=ImVec2;
-enum class Panel { None, Pause, Editor, Result };
-enum class Action { None, CloseEditor, Reset, Sample, Delete, Jump };
+enum class Panel { Home, Settings, None, Pause, Editor, Result };
+enum class Action { None, CloseEditor, Reset, Sample, Delete, Jump, Leave };
 enum class Icon { Next, Pause, Volume, Mute, File, Left, Right, Enter, Full, X, Check, Plus, Bin, Up, Down, Arrow, Restart };
 struct App {
     SDL_Window* win=nullptr;
@@ -25,7 +25,7 @@ struct App {
     Options options;
     Race game;
     Deck deck, draft;
-    Panel panel=Panel::None, previous=Panel::None;
+    Panel panel=Panel::Home, previous=Panel::None;
     Action confirm=Action::None;
     int edit=0,jumpPage=0;
     string message,warning;
@@ -55,8 +55,20 @@ struct App {
     void world();
     void hud();
     void effects();
-    void car(float,float,float);
+    void car(float,float,float,bool showroom=false);
     void wing(float,float,float,float,float,float);
+    float menuTime=0;
+    int homeChoice=0;
+    bool keyboardFocus=true;
+    std::array<float,4> choiceGlow{1,0,0,0};
+    bool inShowroom() const {
+        return panel==Panel::Home || panel==Panel::Settings ||
+               (panel==Panel::Editor && previous==Panel::Home);
+    }
+    void goHome();
+    void mainMenu();
+    void activateChoice(int index);
+    void settings();
     void menu();
     void editor();
     void results();

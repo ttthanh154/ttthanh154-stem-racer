@@ -9,7 +9,7 @@ static fs::path utf8path(const char* p){ return fs::path(reinterpret_cast<const 
 
 void App::init(bool headless) {
     testing=headless;
-    SDL_SetAppMetadata("STEM Racer","1.1.0","vn.pytalents.stemracer");
+    SDL_SetAppMetadata("STEM Racer","1.2.0","vn.pytalents.stemracer");
     if(!SDL_Init(SDL_INIT_VIDEO)) throw std::runtime_error(SDL_GetError());
     assets=utf8path(SDL_GetBasePath())/"assets";
     if(!testing) {
@@ -28,7 +28,8 @@ void App::init(bool headless) {
         catch(...) {notify("Không đọc được bộ đã lưu. Đang dùng bộ mẫu.");}
     }
     game.start(deck,options);
-    win=SDL_CreateWindow("STEM Racer  |  PY Talents",testing?1600:1280,testing?900:720,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIDDEN);
+    // SDL's offscreen GL surface can't grow past its initial allocation.
+    win=SDL_CreateWindow("STEM Racer  |  PY Talents",testing?1920:1280,testing?900:720,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIDDEN);
     if(!win) throw std::runtime_error(SDL_GetError());
     SDL_SetWindowMinimumSize(win,800,450);
     renderer=SDL_CreateRenderer(win,testing && !SDL_getenv("STEM_TEST_GPU")?"software":nullptr);
@@ -78,6 +79,8 @@ void App::reset() {
     game.stage=Stage::Running;
     arrival=1;
     panel=Panel::None;
+    previous=Panel::None;
+    confirm=Action::None;
     toast=0;
     sound(Sound::Go);
 }
@@ -103,6 +106,9 @@ void App::event(SDL_Event& e) {
             if(!testing && panel==Panel::None && game.stage!=Stage::Ready) panel=Panel::Pause;
             break;
         case SDL_EVENT_WINDOW_FOCUS_GAINED: active=true;break;
+        case SDL_EVENT_MOUSE_MOTION:
+            if(panel==Panel::Home && (e.motion.xrel || e.motion.yrel)) keyboardFocus=false;
+            break;
         case SDL_EVENT_KEY_DOWN: {
             if(e.key.repeat) break;
             auto key=e.key.key;
@@ -113,11 +119,28 @@ void App::event(SDL_Event& e) {
             if(key==SDLK_ESCAPE) {
                 if(confirm!=Action::None) confirm=Action::None;
                 else if(panel==Panel::Editor) closeEditor();
+                else if(panel==Panel::Result || panel==Panel::Settings) goHome();
+                else if(panel==Panel::Home) { homeChoice=0; keyboardFocus=true; }
                 else togglePause();
                 break;
             }
-            if(panel==Panel::Editor) break;
+            if(panel==Panel::Editor || confirm!=Action::None) break;
             if(e.key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT|SDL_KMOD_GUI)) break;
+            bool accept=key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE;
+            if(panel==Panel::Home) {
+                if(accept) activateChoice(homeChoice);
+                else if(key==SDLK_UP || key==SDLK_DOWN || key==SDLK_TAB) {
+                    bool up=key==SDLK_UP || (key==SDLK_TAB && (e.key.mod&SDL_KMOD_SHIFT));
+                    homeChoice=(homeChoice+(up?3:1))%4;
+                    keyboardFocus=true;
+                    sound(Sound::Select);
+                }
+                break;
+            }
+            if(panel==Panel::Settings) {
+                if(accept) goHome();
+                break;
+            }
             if(key==SDLK_RETURN && panel==Panel::Result) {reset();break;}
             if(key==SDLK_SPACE) {
                 if(panel==Panel::None && game.stage==Stage::Ready) {
@@ -136,6 +159,10 @@ void App::event(SDL_Event& e) {
 }
 void App::update(float dt) {
     toast=std::max(0.f,toast-dt);
+    if(panel==Panel::Home) {
+        menuTime+=std::min(dt,.1f);
+        for(int i=0;i<4;i++) choiceGlow[i]+=((i==homeChoice?1.f:0.f)-choiceGlow[i])*(-std::expm1(-17.f*dt));
+    }
     if(panel!=Panel::None) return;
     arrival=std::min(1.f,arrival+dt*3.6f);
     int before=int(std::ceil(game.remaining));
@@ -158,12 +185,13 @@ void App::draw() {
     clicked=ImGui::IsMouseClicked(0);
     dl=ImGui::GetBackgroundDrawList();
     Panel original=panel;
-    world();
-    hud();
+    if(inShowroom()) mainMenu();
+    else { world(); hud(); }
     if(panel!=original) clicked=false;
-    if(panel!=Panel::None) {
+    if(panel!=Panel::None && panel!=Panel::Home) {
         dl->AddRectFilled({0,0},io.DisplaySize,rgb(0x010b29,184));
-        if(panel==Panel::Pause) menu();
+        if(panel==Panel::Settings) settings();
+        else if(panel==Panel::Pause) menu();
         else if(panel==Panel::Editor) editor();
         else if(panel==Panel::Result) results();
     }
@@ -214,15 +242,16 @@ int main(int argc,char** argv) {
             last=now;
             app.frame();
             // Sleep between presentations, never spin. Menus wake on input.
-            int cap=app.panel==Panel::None?60:30;
+            bool live=app.panel==Panel::None || app.panel==Panel::Home;
+            int cap=live?60:30;
             Uint64 target=now+1000000000u/cap;
             Uint64 done=SDL_GetTicksNS();
             if(target>done) SDL_DelayNS(target-done);
-            if(app.panel!=Panel::None) {
+            if(!live) {
                 // Only the text cursor, input and notifications need menu redraws.
                 int wait=app.panel==Panel::Editor?87:450;
                 if(SDL_WaitEventTimeout(&event,wait)) app.event(event);
-                if(app.panel==Panel::None) last=SDL_GetTicksNS();
+                if(app.panel==Panel::None || app.panel==Panel::Home) last=SDL_GetTicksNS();
             }
         }
         app.shutdown();
@@ -236,9 +265,10 @@ int main(int argc,char** argv) {
 
 void App::sound(Sound s) {
     if(!options.audio) return;
-    if(!testing) audio.play(s,game.lane);
+    int panLane=(s==Sound::Select || s==Sound::Go)?1:game.lane;
+    if(!testing) audio.play(s,panLane);
     else if(movieFrame>=0) {
-        auto clip=Audio::synth(s,game.lane);
+        auto clip=Audio::synth(s,panLane);
         size_t p=size_t(movieFrame)*Audio::rate/movieRate*2;
         mix.resize(std::max(mix.size(),p+clip.size()));
         std::copy(clip.begin(),clip.end(),mix.begin()+p);

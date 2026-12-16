@@ -16,10 +16,19 @@ Trò chơi chạy ngoại tuyến, không cần webcam.
 
 Với các bản giải nén, giữ thư mục assets và thư viện SDL3 cạnh chương trình.
 
+MENU CHÍNH
+Dùng chuột hoặc phím ↑ và ↓ để chọn, nhấn Enter để xác nhận.
+
+    Chơi ngay      Bắt đầu lượt mới và tính giờ từ câu đầu tiên.
+    Bộ câu hỏi     Soạn câu hỏi, chọn đáp án đúng và lưu trên máy.
+    Cài đặt        Chọn thời gian, trộn câu, âm thanh và toàn màn hình.
+    Thoát          Đóng trò chơi.
+
+Thời gian, trộn câu và âm thanh được lưu tự động. Chế độ toàn màn hình
+áp dụng cho lần mở game hiện tại. Dùng phím F11 để chuyển nhanh.
+
 CHỌN LÀN
-Nhấn Bắt đầu dưới đồng hồ hoặc phím cách để tính giờ cho câu đầu tiên.
-Bạn cũng có thể chọn luôn đáp án ở màn chờ. Từ câu thứ hai, đồng hồ
-tự chạy. Mỗi lần nhấn chốt một đáp án, không cần nhấn Enter.
+Mỗi lần nhấn chốt một đáp án, không cần nhấn Enter.
 
     A  hoặc mũi tên trái    Chọn cổng A
     W  hoặc mũi tên lên     Chọn cổng B
@@ -29,14 +38,16 @@ Cũng có thể bấm chuột vào cổng hoặc phím mũi tên trên màn hìn
 Mỗi câu đúng cộng 100 điểm. Mỗi câu sai hoặc hết giờ mất một trong
 ba lượt. Trò chơi kết thúc khi hết câu hoặc hết lượt.
 
-    Esc hoặc phím cách     Tạm dừng, mở cài đặt hoặc tiếp tục
+    Esc hoặc phím cách     Tạm dừng hoặc tiếp tục
     F11                    Bật hoặc tắt toàn màn hình
     Biểu tượng loa         Bật hoặc tắt hiệu ứng âm thanh
     Enter                  Chơi lại ở màn kết quả
 
 Trong mục tạm dừng, bạn có thể trộn thứ tự câu hỏi và chọn thời gian
 10, 15, 30 hoặc 60 giây mỗi câu. Các thay đổi áp dụng từ lượt chơi
-tiếp theo. Chọn Chơi lại để dùng ngay thiết lập mới.
+tiếp theo. Chọn Chơi lại để dùng ngay thiết lập mới. Chọn Menu chính
+và xác nhận để kết thúc lượt đang đua. Ở màn kết quả, bạn có thể nhấn
+Esc để về menu chính.
 
 TỰ SOẠN NỘI DUNG
 1. Mở Bộ câu hỏi. Dùng mũi tên trái hoặc phải để đổi câu. Bấm vào số

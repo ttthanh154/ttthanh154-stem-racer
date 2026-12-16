@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 int App::runTests(const fs::path& path) {
+    SDL_SetWindowSize(win,1600,900);
     if(!path.empty()) fs::create_directories(path);
     auto snap=[&](string name) {
         if(!path.empty()) frame(storage::utf8(path/(name+".bmp")).c_str());
@@ -18,14 +19,19 @@ int App::runTests(const fs::path& path) {
         event(e);
     };
     if(SDL_getenv("STEM_MOVIE") && !path.empty()) {
-        deck={deck.at(1),deck.at(2),deck.at(3),deck.at(4)};
+        bool preview=SDL_getenv("STEM_MENU_ONLY")!=nullptr;
+        if(preview) SDL_SetWindowSize(win,1280,720);
+        else deck={deck.at(1),deck.at(2),deck.at(3),deck.at(4)};
         movieFrame=0;
-        reset();
-        for(;movieFrame<1230;movieFrame++) {
-            if(movieFrame==84) key(SDLK_A);
-            if(movieFrame==372) key(SDLK_RIGHT);
-            if(movieFrame==660) key(SDLK_UP);
-            if(movieFrame==948) key(SDLK_D);
+        // Navigate the same entry points as a player, including the menus.
+        for(;movieFrame<(preview?720:1830);movieFrame++) {
+            if(movieFrame==209 || movieFrame==347) key(SDLK_DOWN);
+            if(movieFrame==234 || movieFrame==371 || movieFrame==600) key(SDLK_RETURN);
+            if(movieFrame==323 || movieFrame==474 || movieFrame==503) key(SDLK_ESCAPE);
+            if(movieFrame==684) key(preview?SDLK_W:SDLK_A);
+            if(movieFrame==972) key(SDLK_RIGHT);
+            if(movieFrame==1260) key(SDLK_UP);
+            if(movieFrame==1548) key(SDLK_D);
             update(1.f/movieRate);
             snap(std::to_string(10000+movieFrame));
         }
@@ -41,13 +47,6 @@ int App::runTests(const fs::path& path) {
         ++checks;
     };
     check(deck.size()==10,"Sample deck");
-    snap("game");
-    SDL_SetWindowSize(win,1366,768);snap("laptop");
-    SDL_SetWindowSize(win,1600,900);
-    openEditor();snap("editor");closeEditor();
-    key(SDLK_ESCAPE);snap("pause");key(SDLK_ESCAPE);
-    check(panel==Panel::None,"Resume");
-    // Exercise the real editor, including focus changes between input fields.
     auto& io=ImGui::GetIO();
     auto click=[&](float x,float y){
         io.AddMousePosEvent(x,y);
@@ -61,6 +60,55 @@ int App::runTests(const fs::path& path) {
         frame();
     };
     auto original=deck;
+    check(panel==Panel::Home && homeChoice==0,"Boot to main menu");
+    snap("home");
+    for(int i=0;i<64;i++) update(.05f);
+    check(menuTime>3 && game.time==0 && game.remaining==15,"Showroom clock independent from race");
+    snap("homeMotion");
+    SDL_SetWindowSize(win,800,450);snap("homeSmall");
+    SDL_SetWindowSize(win,1024,768);snap("homeTall");
+    SDL_SetWindowSize(win,1920,810);snap("homeWide");
+    SDL_SetWindowSize(win,1600,900);frame();
+    key(SDLK_A);key(SDLK_D);
+    check(panel==Panel::Home && game.picked==-1,"No answers from menu");
+    key(SDLK_UP);check(homeChoice==3,"Wrap to exit");
+    key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);
+    check(panel==Panel::Editor && previous==Panel::Home,"Keyboard opens editor");
+    key(SDLK_ESCAPE);
+    check(panel==Panel::Home && homeChoice==1,"Close editor to menu");
+    key(SDLK_DOWN);key(SDLK_SPACE);
+    check(panel==Panel::Settings,"Keyboard opens settings");
+    snap("settings");
+    click(992,249);click(1098,324);click(1098,425);
+    auto changed=storage::settings(home/"options.json");
+    check(changed.seconds==30 && changed.shuffle && !changed.audio,"Save home settings");
+    click(800,675);check(panel==Panel::Home,"Done returns to menu");
+    click(380,387);
+    check(panel==Panel::None && game.stage==Stage::Running && game.remaining==30,"Play uses new settings");
+    update(1.25f);
+    key(SDLK_ESCAPE);snap("pause");
+    click(1028,617);snap("leave");
+    check(confirm==Action::Leave && panel==Panel::Pause,"Warn before leaving a race");
+    key(SDLK_SPACE);update(2);
+    check(panel==Panel::Pause && game.remaining==28.75f,"No resume under confirmation");
+    key(SDLK_ESCAPE);check(confirm==Action::None && panel==Panel::Pause,"Cancel leave");
+    key(SDLK_ESCAPE);check(panel==Panel::None && game.remaining==28.75f,"Resume");
+    key(SDLK_ESCAPE);click(1028,617);click(968,563);
+    check(panel==Panel::Home && homeChoice==0 && game.stage==Stage::Ready,"Abandon into menu");
+    click(375,606);check(panel==Panel::Settings,"Settings button");
+    click(891,249);click(1098,324);click(1098,425);
+    key(SDLK_ESCAPE);
+    check(panel==Panel::Home && options.seconds==15 && !options.shuffle && options.audio,"Restore defaults");
+    click(380,497);check(panel==Panel::Editor && previous==Panel::Home,"Question button");
+    snap("editorHome");
+    click(1280,107);check(panel==Panel::Home,"Editor X to menu");
+    key(SDLK_ESCAPE);key(SDLK_RETURN);
+    check(panel==Panel::None && game.stage==Stage::Running && game.score==0 && game.lives==3,"Enter to race");
+    snap("game");
+    SDL_SetWindowSize(win,1366,768);snap("laptop");
+    SDL_SetWindowSize(win,1600,900);
+    openEditor();snap("editor");closeEditor();
+    // Exercise the real editor, including focus changes between input fields.
     click(1320,821);
     check(panel==Panel::Editor,"Open editor");
     click(958,210);check(edit==1,"Next question");
@@ -203,13 +251,18 @@ int App::runTests(const fs::path& path) {
     reset();
     key(SDLK_W);update(3);
     check(panel==Panel::Result && game.score==100,"One-question game");
-    for(auto s:{Sound::Go,Sound::Right,Sound::Wrong,Sound::Tick,Sound::Win,Sound::Loss,Sound::Timeout}) {
+    click(959,723);
+    check(panel==Panel::Home && homeChoice==0,"Results button to menu");
+    for(auto s:{Sound::Select,Sound::Go,Sound::Right,Sound::Wrong,Sound::Tick,Sound::Win,Sound::Loss,Sound::Timeout}) {
         auto pcm=Audio::synth(s);
         check(!pcm.empty() && *std::max_element(pcm.begin(),pcm.end())>.05f,"Audible cues");
     }
     deck={{string(120,'W'),{string(40,'W'),string(40,'X'),string(40,'C')},0}};
     reset();snap("long");
     SDL_SetWindowSize(win,1024,768);snap("small");
+    SDL_SetWindowSize(win,1600,900);
+    goHome();frame();click(375,709);
+    check(!running,"Exit closes app");
     fs::remove(home);
     std::cout<<checks<<" checks passed. Renderer: "<<SDL_GetRendererName(renderer)<<std::endl;
     return 0;

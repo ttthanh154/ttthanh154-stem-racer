@@ -18,25 +18,77 @@ void App::modal(float x,float y,float w,float h,const string& title) {
     text(title,x+w/2,y+57,46);
     line(x+44,y+105,x+w-44,y+105,rgb(0x2a4476),1.5f);
 }
-void App::menu() {
-    modal(410,96,780,708,"Tạm dừng");
-    if(hit(1105,125,58,58)) {
-        circle(1134,154,26,rgb(0x235797));
-        if(clicked) togglePause();
-    }
-    icon(Icon::X,1134,154,30,cyan);
-    text("Thời gian mỗi câu",457,250,29,white,0);
-    int seconds[]={10,15,30,60};
+namespace {
+bool closeButton(App& app) {
+    bool hot=app.hit(1105,125,58,58);
+    if(hot) app.circle(1134,154,26,rgb(0x235797));
+    app.icon(Icon::X,1134,154,30,cyan);
+    return hot && app.clicked;
+}
+bool switchRow(App& app,const char* label,float y,bool on) {
+    bool hot=app.hit(446,y-30,700,60);
+    bool changed=hot && app.clicked;
+    if(changed) on=!on;
+    app.text(label,457,y,29,white,0);
+    app.text(on?"Bật":"Tắt",1029,y,25,on?cyan:rgb(0xa9c3ec),1,false);
+    app.rect(1055,y-19,86,39,on?rgb(0x30f2e0):rgb(0x08152f),22,hot?white:rgb(0x4270aa));
+    app.circle(on?1120:1076,y,14,on?rgb(0x07214a):rgb(0xaecbfa));
+    return changed;
+}
+void questionOptions(App& app) {
+    app.text("Thời gian mỗi câu",457,250,29,white,0);
+    constexpr int seconds[]={10,15,30,60};
     for(int i=0;i<4;i++) {
-        if(button(std::to_string(seconds[i])+"s",740+i*103,225,94,48,options.seconds==seconds[i])) {
-            options.seconds=seconds[i];storeOptions();
+        bool chosen=app.options.seconds==seconds[i];
+        if(app.button(std::to_string(seconds[i])+"s",740+i*103,225,94,48,chosen) && !chosen) {
+            app.options.seconds=seconds[i];
+            app.storeOptions();
         }
     }
-    text("Trộn thứ tự câu hỏi",457,324,29,white,0);
-    bool hot=hit(446,297,700,54);
-    if(hot && clicked) {options.shuffle=!options.shuffle;storeOptions();}
-    rect(1055,305,86,39,options.shuffle?rgb(0x30f2e0):rgb(0x08152f),22,hot?white:rgb(0x4270aa));
-    circle(options.shuffle?1120:1076,324,14,options.shuffle?rgb(0x07214a):rgb(0xaecbfa));
+    if(switchRow(app,"Trộn thứ tự câu hỏi",324,app.options.shuffle)) {
+        app.options.shuffle=!app.options.shuffle;
+        app.storeOptions();
+    }
+}
+}
+
+void App::settings() {
+    modal(410,96,780,708,"Cài đặt");
+    if(closeButton(*this)) {goHome();return;}
+    questionOptions(*this);
+    line(457,375,1143,375,rgb(0x2a4476),1.5f);
+    if(switchRow(*this,"Hiệu ứng âm thanh",425,options.audio)) {
+        options.audio=!options.audio;
+        if(options.audio) sound(Sound::Go);
+        else audio.close();
+        storeOptions();
+    }
+    bool fullscreen=(SDL_GetWindowFlags(win)&SDL_WINDOW_FULLSCREEN)!=0;
+    if(switchRow(*this,"Toàn màn hình",505,fullscreen)) {
+        if(!SDL_SetWindowFullscreen(win,!fullscreen))
+            notify("Không thể đổi chế độ màn hình.");
+    }
+    rect(655,487,65,36,rgb(0x0a1635),6,rgb(0x4270aa),1.5f);
+    text("F11",687,505,22,cyan);
+    line(457,561,1143,561,rgb(0x2a4476),1.5f);
+    text("Cài đặt câu hỏi và âm thanh được lưu tự động.",800,607,25,rgb(0xb9d4ff),.5f,false);
+    if(button("Xong",457,654,685,74,true,Icon::Check)) goHome();
+}
+void App::menu() {
+    if(confirm==Action::Leave) {
+        modal(437,236,726,420,"Về menu chính?");
+        text("Lượt đua hiện tại sẽ kết thúc.",800,404,32);
+        text("Điểm của lượt này sẽ không được lưu.",800,456,26,rgb(0xb9d4ff),.5f,false);
+        if(button("Quay lại",492,531,283,65,true)) confirm=Action::None;
+        if(button("Menu chính",824,531,283,65)) {
+            confirm=Action::None;
+            goHome();
+        }
+        return;
+    }
+    modal(410,96,780,708,"Tạm dừng");
+    if(closeButton(*this)) {togglePause();return;}
+    questionOptions(*this);
     text("Thay đổi sẽ áp dụng từ lượt chơi tiếp theo.",800,385,25,rgb(0xb9d4ff),.5f,false);
     line(457,420,1143,420,rgb(0x2a4476),1.5f);
     for(int i=0;i<3;i++) {
@@ -47,8 +99,12 @@ void App::menu() {
         icon(i==0?Icon::Left:i==1?Icon::Up:Icon::Right,x+30,503,24);
     }
     text("Đúng được 100 điểm. Sai hoặc hết giờ mất 1 lượt.",800,555,24,rgb(0xb9d4ff),.5f,false);
-    if(button("Bộ câu hỏi",457,585,330,65,false,Icon::File)) openEditor();
-    if(button("Chơi lại",812,585,330,65,false,Icon::Restart)) reset();
+    if(button("Bộ câu hỏi",457,587,216,60,false,Icon::File)) openEditor();
+    if(button("Chơi lại",692,587,216,60,false,Icon::Restart)) reset();
+    if(button("Menu chính",927,587,215,60,false,Icon::Left)) {
+        if(game.stage==Stage::Ready) goHome();
+        else confirm=Action::Leave;
+    }
     if(button(game.stage==Stage::Ready?"Bắt đầu":"Tiếp tục",457,678,685,74,true,Icon::Next)) {
         if(game.stage==Stage::Ready) game.stage=Stage::Running;
         panel=Panel::None;
@@ -62,5 +118,6 @@ void App::results() {
     text("Đúng "+std::to_string(game.score/100)+" / "+std::to_string(game.current+1)+" câu đã chơi",800,508,34);
     text("Còn "+std::to_string(game.lives)+" lượt  •  Bộ "+std::to_string(game.order.size())+" câu",800,555,27,rgb(0xb9d4ff),.5f,false);
     if(button("Chơi lại",499,606,602,69,true,Icon::Restart)) reset();
-    if(button("Bộ câu hỏi",499,695,602,56,false,Icon::File)) openEditor();
+    if(button("Bộ câu hỏi",499,695,291,56,false,Icon::File)) openEditor();
+    if(button("Menu chính",810,695,291,56,false,Icon::Left)) goHome();
 }

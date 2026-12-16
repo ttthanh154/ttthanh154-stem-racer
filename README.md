@@ -2,7 +2,7 @@
 
 Trò chơi đua xe trả lời câu hỏi tiếng Việt cho Windows và Linux x64. Game dùng C++20, SDL3 và Dear ImGui. Xem [hướng dẫn chơi và soạn câu hỏi](HUONG-DAN.txt).
 
-![Màn đua STEM Racer với ba cổng trả lời](docs/STEM-Racer.png)
+![Menu chính STEM Racer với xe robot 3D và logo PY Talents](docs/Menu-chinh.png)
 
 ## Cài và chơi
 
@@ -16,7 +16,22 @@ Tải [bản phát hành mới nhất](https://github.com/ttthanh154/ttthanh154-
 
 Bộ cài Windows dành cho tài khoản hiện tại, chưa được ký số. Có thể so sánh mã SHA-256 trong `SHA256SUMS.txt` với kết quả của `Get-FileHash .\setup.exe -Algorithm SHA256` trong PowerShell. Khi gỡ ứng dụng, câu hỏi và thiết lập cá nhân vẫn được giữ.
 
+## Menu chính
+
+Khi mở game, dùng chuột hoặc nhấn **↑ / ↓** rồi **Enter** để chọn một trong bốn mục.
+
+- **Chơi ngay** bắt đầu lượt đua và tính giờ cho câu đầu tiên.
+- **Bộ câu hỏi** mở trình soạn. Bạn có thể chỉnh bộ mẫu trước khi chơi.
+- **Cài đặt** cho phép chọn 10, 15, 30 hoặc 60 giây mỗi câu, trộn câu, bật tắt âm thanh và toàn màn hình. Game tự lưu thời gian, trộn câu và âm thanh. Phím **F11** chuyển chế độ toàn màn hình cho phiên hiện tại.
+- **Thoát** đóng trò chơi.
+
+Trong lượt đua, nhấn **Esc** để tạm dừng. Chọn **Menu chính** và xác nhận nếu muốn kết thúc lượt sớm. Khi đã có kết quả, nhấn **Esc** để trở về menu chính hoặc **Enter** để chơi lại.
+
+## Đường đua
+
 Nhấn **A / ←** để chọn làn trái, **W / ↑** để chọn làn giữa hoặc **D / →** để chọn làn phải. Có thể nhấp trực tiếp vào cổng. Xe sẽ giữ làn vừa chọn khi chuyển câu. Mỗi lần nhấn chốt một đáp án. Game có sẵn [10 câu STEM mẫu](assets/stem.json) và chạy ngoại tuyến.
+
+![Màn đua STEM Racer với ba cổng trả lời](docs/STEM-Racer.png)
 
 ## Soạn câu hỏi
 
@@ -24,7 +39,7 @@ Mở **Bộ câu hỏi** để sửa từng câu. Dùng hai mũi tên để chuy
 
 ![Soạn câu hỏi và chọn đáp án đúng](docs/Bo-cau-hoi.png)
 
-Bản 1.1.0 đọc được bộ câu hỏi và thiết lập đã lưu từ 1.0.0. Trình soạn chỉ lưu bộ hiện tại trên máy. Chọn **Tạo bộ mới** hoặc **Bộ mẫu** sẽ thay bản nháp. Game chỉ thay bộ đã lưu khi bạn chọn **Lưu và chơi**.
+Bản 1.2.0 đọc được bộ câu hỏi và thiết lập đã lưu từ 1.0.0 và 1.1.0. Trình soạn chỉ lưu bộ hiện tại trên máy. Chọn **Tạo bộ mới** hoặc **Bộ mẫu** sẽ thay bản nháp. Game chỉ thay bộ đã lưu khi bạn chọn **Lưu và chơi**.
 
 ## Biên dịch
 
@@ -59,18 +74,19 @@ Khi đã có cả `build/portable` và `build/windows`, chạy `bash scripts/pac
 
 ## Kiểm tra
 
-Tham số `--self-test` mở cửa sổ ẩn, dùng thư mục tạm và kiểm tra luồng chơi, camera, góc chiếu khi đổi làn, trình soạn câu hỏi, lưu dữ liệu và âm thanh. Có thể thêm tên thư mục để lưu ảnh BMP. Đặt `STEM_TEST_GPU=1` để SDL chọn trình kết xuất thay cho chế độ phần mềm. Chạy `bash scripts/demo.sh` để xuất clip 60 hình/giây bằng FFmpeg. Cần khoảng 7,2 GB trống cho khung hình trung gian.
+Tham số `--self-test` mở cửa sổ ẩn, dùng thư mục tạm và kiểm tra menu chính, cài đặt, luồng chơi, camera, góc chiếu khi đổi làn, trình soạn câu hỏi, lưu dữ liệu và âm thanh. Có thể thêm tên thư mục để lưu ảnh BMP. Đặt `STEM_TEST_GPU=1` để SDL chọn trình kết xuất thay cho chế độ phần mềm. Chạy `bash scripts/demo.sh --menu` để quay 12 giây mở game, duyệt menu và vào đường đua. Bỏ `--menu` để quay cả lượt đua mẫu. Script dùng bản Linux portable và FFmpeg, xuất video 60 hình/giây và in đường dẫn tới các khung hình tạm. Cần khoảng 3 GB trống cho bản ngắn hoặc 11 GB cho bản đầy đủ.
 
 ## Kết cấu
 
+- `home.cpp` vẽ menu chính và điều khiển hiệu ứng ánh sáng quanh xe 3D. `menu.cpp` quản lý cài đặt, tạm dừng và kết quả.
 - `race.cpp` quản lý thời gian, khóa phím lặp, tính điểm và chuyển câu.
 - `storage.cpp` kiểm tra JSON và ghi qua tệp tạm. `editor.cpp` tách bản nháp và dữ liệu đã lưu.
 - `camera.h` chiếu tọa độ trong không gian lên màn hình. `race.cpp` cập nhật quãng đường, tốc độ và độ trễ của camera khi xe đổi làn.
 - `road.cpp`, `campus.cpp` và `track.cpp` dựng mặt đường, dải phân cách, công trình hai bên đường và cổng đáp án. Cảnh xa dùng hình bầu trời. Cây và bụi hoa là các ảnh có nền trong suốt đặt ở nhiều vị trí trong không gian, tạo bằng `scripts/greenery.cpp`.
 - `kart.cpp` dựng xe, bánh và tài xế bằng lưới tam giác. `wing.cpp` chiếu logo theo góc xoay của cánh gió. `fabric.cpp` và `fabric.h` tạo chuyển động của cờ và vải áo. Ảnh xe cũ chỉ dùng cho biểu tượng cửa sổ.
 - `devices.cpp` tổng hợp tín hiệu stereo khi có sự kiện. Không có tiến trình web, phần nhận diện webcam hay dịch vụ nền.
-- `main.cpp` giới hạn 60 FPS khi chơi, giảm tần suất vẽ khi mở menu và ngừng vẽ khi thu nhỏ hoặc mất tiêu điểm. Trình biên tập dùng chung bộ đệm hình ảnh. Kết quả thực tế phụ thuộc phần cứng và trình điều khiển.
-- Hình ảnh đã biên dịch sẵn trong `assets/art`. Để thay đổi đồ họa vector, có thể chạy lại `scripts/art.cjs` với Node.js và `@resvg/resvg-js` 2.6.2. Biểu trưng trong `scripts/brand.svg` được vẽ lại theo mẫu PY Talents. Phiên bản gọn trên áo dùng chữ PY. Logo ở đuôi xe có nhiều độ phân giải để hạn chế răng cưa.
+- `main.cpp` giới hạn 60 FPS ở menu chính và khi chơi, giảm tần suất vẽ khi mở hộp thoại và ngừng vẽ khi thu nhỏ hoặc mất tiêu điểm. Trình biên tập dùng chung bộ đệm hình ảnh. Kết quả thực tế phụ thuộc phần cứng và trình điều khiển.
+- Hình ảnh đã biên dịch sẵn trong `assets/art`. Để thay đổi đồ họa vector, có thể chạy lại `scripts/art.cjs` và `scripts/showroom.cjs` với Node.js và `@resvg/resvg-js` 2.6.2. Biểu trưng trong `scripts/brand.svg` được vẽ lại theo mẫu PY Talents. Phiên bản gọn trên áo dùng chữ PY. Logo ở đuôi xe có nhiều độ phân giải để hạn chế răng cưa.
 
 ## Thành phần đi kèm
 

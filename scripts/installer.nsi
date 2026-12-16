@@ -16,7 +16,7 @@ OutFile "release/setup.exe"
 !include "FileFunc.nsh"
 !define DIR "$LOCALAPPDATA\Programs\PY Talents\STEM Racer"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\PYTalents.STEMRacer"
-!define VERSION "1.1.0"
+!define VERSION "1.2.0"
 InstallDir "${DIR}"
 
 VIProductVersion "${VERSION}.0"

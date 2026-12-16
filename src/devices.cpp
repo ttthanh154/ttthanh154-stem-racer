@@ -55,6 +55,10 @@ std::vector<float> Audio::synth(Sound cue,int lane) {
         if(lane!=1) motor(.025f,.25f,710,440,.035f,pan);
     }
     switch(cue) {
+        case Sound::Select:
+            bell(0,830.61f,.082f,.081f);
+            bell(.02f,1244.51f,.093f,.057f);
+            break;
         case Sound::Right:
             motor(.34f,1.13f,128,328,.1f,pan*.55f);
             rush(.35f,1.44f,.37f,pan,.15f);
