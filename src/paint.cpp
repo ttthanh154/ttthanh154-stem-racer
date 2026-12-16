@@ -58,20 +58,42 @@ void App::plate(float x,float y,float w,float h,bool focus,float r) {
     pic("aura",x+w*.25f,y-4,w*.5f,9,rgb(0x92faff,180));
 }
 bool App::hit(float x,float y,float w,float h) {
-    bool inside=mx>=x && mx<x+w && my>=y && my<y+h && !dialog;
+    bool inside=mx>=x && mx<x+w && my>=y && my<y+h;
     hovered|=inside;
     return inside;
 }
+// Chamfer two opposite corners and shade the surface in a single draw call.
+void App::cutPanel(float x,float y,float w,float h,float cut,ImU32 top,ImU32 bottom,ImU32 edge) {
+    V p[]={pos(x+cut,y),pos(x+w,y),pos(x+w,y+h-cut),pos(x+w-cut,y+h),pos(x,y+h),pos(x,y+cut)};
+    int first=dl->VtxBuffer.Size;
+    dl->AddConvexPolyFilled(p,6,white);
+    for(int i=first;i<dl->VtxBuffer.Size;++i) {
+        auto& v=dl->VtxBuffer[i];
+        float t=std::clamp((v.pos.y-p[0].y)/(h*scale),0.f,1.f);
+        auto blend=[&](int shift) {
+            return int(((top>>shift)&255)*(1-t)+((bottom>>shift)&255)*t);
+        };
+        v.col=IM_COL32(blend(0),blend(8),blend(16),v.col>>24);
+    }
+    dl->AddPolyline(p,6,edge,ImDrawFlags_Closed,scale*1.8f);
+}
 bool App::button(const string& title,float x,float y,float w,float h,bool primary,std::optional<Icon> symbol,bool enabled) {
     bool focus=enabled && hit(x,y,w,h);
-    ImU32 color=primary ? rgb(0x251e40) : white;
-    if(!enabled) color=rgb(0x7898c6);
-    float r=std::min(17.f,h*.26f);
-    rect(x,y+4,w,h,primary?rgb(0xcb6207):rgb(0x03143e),r);
-    rect(x,y,w,h,primary?(focus?rgb(0xffed70):gold):focus?rgb(0x1363c1):rgb(0x113772),r,
-        primary?rgb(0xfffad0):focus?cyan:rgb(0x3276bd),2);
-    if(symbol) icon(*symbol,x+27,y+h*.5f,25,color);
-    text(title,x+w*.5f+(symbol?15:0),y+h*.49f,std::min(30.f,h*.55f),color);
+    ImU32 ink=!enabled?rgb(0x647596):primary?rgb(0x021838):white;
+    float bevel=h*.19f;
+    if(primary) {
+        pic("aura",x-w*.13f,y-h*.43f,w*1.26f,h*1.9f,rgb(0x00bbff,62));
+        cutPanel(x,y,w,h,bevel,focus?rgb(0xa5fffe):rgb(0x54fff1),focus?rgb(0x24ebff):rgb(0x03bdea),rgb(0x9fffff));
+    } else {
+        cutPanel(x,y,w,h,bevel,focus?rgb(0x164f89):rgb(0x1a335e),focus?rgb(0x112f68):rgb(0x101e42),
+                 focus?cyan:enabled?rgb(0x3a6198):rgb(0x243759));
+    }
+    float size=std::min(30.f,h*.50f);
+    if(symbol) {
+        float len=heavy->CalcTextSizeA(std::round(size*scale),FLT_MAX,0,title.c_str()).x/scale;
+        icon(*symbol,x+(w-len)*.5f-8,y+h*.5f,size*.84f,ink);
+    }
+    text(title,x+w*.5f+(symbol?17:0),y+h*.5f,size,ink);
     return enabled && focus && clicked;
 }
 bool App::roundButton(Icon type,float x,float y) {

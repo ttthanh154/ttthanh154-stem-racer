@@ -1,65 +1,43 @@
 #include "app.h"
 #include <algorithm>
 #include <cstring>
-#include <stdexcept>
 
 namespace {
-constexpr int rows=8;
-void SDLCALL fileResult(void* mode,const char* const* paths,int) {
-    SDL_Event event{};
-    event.type=SDL_EVENT_USER;
-    event.user.code= !paths ? -1 : mode ? 1 : 0;
-    if(paths && paths[0]) event.user.data1=SDL_strdup(paths[0]);
-    if(!SDL_PushEvent(&event)) SDL_free(event.user.data1);
+constexpr int perPage=40;
+constexpr ImU32 muted=rgb(0xa9c3ec),mint=rgb(0x41f5ce),alert=rgb(0xffa7ac);
+int chars(const string& s) {
+    return std::count_if(s.begin(),s.end(),[](unsigned char c){return (c&192)!=128;});
 }
 }
 
 void App::openEditor() {
     previous=panel;
     panel=Panel::Editor;
-    edit=first=0;
+    edit=0;
     warning.clear();
     draft=deck;
     confirm=Action::None;
     toast=0;
 }
 void App::closeEditor() {
-    if(dialog) return;
     if(deck==draft) act(Action::CloseEditor);
     else confirm=Action::CloseEditor;
 }
-void App::loadDraft(const fs::path& path) {
-    try {
-        imported=storage::load(path);
-        if(draft!=deck) confirm=Action::Load;
-        else act(Action::Load);
-    } catch(const std::exception& e) {warning=e.what();}
-}
-void App::files(bool saving) {
-    static constexpr SDL_DialogFileFilter filter[]={{"JSON","json"}};
-    static int saveTag;
-    dialog=true;
-    warning.clear();
-    if(saving) SDL_ShowSaveFileDialog(fileResult,&saveTag,win,filter,1,"stem.json");
-    else SDL_ShowOpenFileDialog(fileResult,nullptr,win,filter,1,nullptr,false);
-}
 void App::act(Action action) {
     warning.clear();
-    if(action==Action::Delete) {
+    if(action==Action::Delete && draft.size()>1) {
         draft.erase(draft.begin()+edit);
         edit=std::min(edit,int(draft.size())-1);
-        if(first>0 && first+rows>int(draft.size())) --first;
     } else if(action==Action::CloseEditor) {
         panel=previous;
         draft.clear();
-    } else {
-        edit=first=0;
-        if(action==Action::Reset) draft=Deck(1);
-        else if(action==Action::Load) draft=std::move(imported);
-        else if(action==Action::Sample) {
-            try {draft=storage::load(assets/"stem.json");}
-            catch(...) {warning="Không đọc được tệp câu hỏi mẫu.";}
-        }
+    } else if(action==Action::Reset) {
+        edit=0;
+        draft=Deck(1);
+        draft[0].key=-1;
+    } else if(action==Action::Sample) {
+        try {draft=storage::load(assets/"stem.json");edit=0;}
+        catch(...) {warning="Không đọc được bộ câu hỏi mẫu.";}
     }
     confirm=Action::None;
 }
@@ -68,7 +46,6 @@ bool App::validate() {
         auto err=storage::error(draft[i]);
         if(!err.empty()) {
             edit=i;
-            first=std::min(edit,std::max(0,int(draft.size())-rows));
             warning="Câu "+std::to_string(i+1)+" – "+err;
             return false;
         }
@@ -76,78 +53,100 @@ bool App::validate() {
     warning.clear();
     return true;
 }
+void App::questionPicker() {
+    int count=int(draft.size()),last=(count-1)/perPage;
+    int cols=count<=15?5:8;
+    int rows=std::min(5,(count+cols-1)/cols);
+    float h=240+rows*67,y=(900-h)/2;
+    modal(392,y,816,h,"Chọn câu hỏi");
+    icon(Icon::X,1151,y+55,29,cyan);
+    if(hit(1121,y+25,60,60) && clicked) confirm=Action::None;
+    int start=jumpPage*perPage;
+    for(int i=0;i<perPage && i+start<count;i++) {
+        int j=start+i;
+        int colsInRow=std::min(cols,count-start-(i/cols)*cols);
+        float x=800+(i%cols-(colsInRow-1)*.5f)*92;
+        if(button(std::to_string(j+1),x-40,y+134+(i/cols)*67,80,54,j==edit)) {
+            edit=j;
+            warning.clear();
+            confirm=Action::None;
+        }
+    }
+    if(last) {
+        if(button("Trước",437,y+h-80,139,49,false,Icon::Left,jumpPage>0)) --jumpPage;
+        text(std::to_string(jumpPage+1)+" / "+std::to_string(last+1),800,y+h-55,26,muted);
+        if(button("Sau",1024,y+h-80,139,49,false,Icon::Right,jumpPage<last)) ++jumpPage;
+    } else if(button("Quay lại",681,y+h-80,238,49)) confirm=Action::None;
+}
 void App::editor() {
+    if(confirm==Action::Jump) {questionPicker();return;}
     if(confirm!=Action::None) {
-        modal(437,236,726,420,confirm==Action::Delete?"Xóa câu hỏi?":
-              confirm==Action::CloseEditor?"Bỏ thay đổi?":"Thay bộ đang soạn?");
-        text(confirm==Action::Delete?"Câu "+std::to_string(edit+1)+" sẽ bị xóa khỏi bản nháp.":
-            confirm==Action::CloseEditor?"Các thay đổi chưa lưu sẽ bị bỏ.":"Bản nháp hiện tại sẽ được thay thế.",800,405,32);
-        text("Bộ đã lưu chỉ thay đổi khi bạn nhấn “Lưu và chơi”.",800,456,26,cyan,.5f,false);
+        bool del=confirm==Action::Delete,close=confirm==Action::CloseEditor;
+        string title=del?"Xóa câu "+std::to_string(edit+1)+"?":close?"Bỏ thay đổi?":
+                     confirm==Action::Reset?"Tạo bộ mới?":"Dùng bộ mẫu?";
+        modal(437,236,726,420,title);
+        text(del?"Câu hỏi này sẽ bị xóa khỏi bản nháp.":close?"Các thay đổi chưa lưu sẽ bị bỏ.":
+            "Bản nháp hiện tại sẽ được thay thế.",800,404,30);
+        text("Bộ đã lưu chỉ thay đổi khi nhấn “Lưu và chơi”.",800,456,25,muted,.5f,false);
         if(button("Quay lại",492,531,283,65)) confirm=Action::None;
-        if(button("Xác nhận",824,531,283,65,true)) act(confirm);
+        if(button(del?"Xóa câu":close?"Bỏ thay đổi":confirm==Action::Reset?"Tạo bộ mới":"Dùng bộ mẫu",824,531,283,65,true))
+            act(confirm);
         return;
     }
-    float baseX=163,baseY=57;
-    modal(baseX,baseY,1274,786,"Bộ câu hỏi");
-    rect(198,86,226,57,white,10);
-    pic("brand",209,93,204,43);
-    if(hit(1354,88,55,55)) {
-        circle(1381,115,25,rgb(0x225495));
-        if(clicked) { closeEditor(); return; }
+    modal(264,50,1072,800,"Bộ câu hỏi");
+    if(hit(1250,77,60,60)) {
+        circle(1280,107,26,rgb(0x235797));
+        if(clicked) {closeEditor();return;}
     }
-    icon(Icon::X,1381,115,28);
+    icon(Icon::X,1280,107,30,cyan);
     int count=int(draft.size());
-    text(std::to_string(count)+" câu",204,209,33,white,0);
-    if(button("Thêm câu",403,183,169,47,false,Icon::Plus,count<maxQuestions)) {
+    if(button("Thêm câu",312,182,204,56,false,Icon::Plus,count<maxQuestions) && validate()) {
         edit=count++;
-        draft.emplace_back();
-        first=std::max(0,count-rows);
+        draft.emplace_back().key=-1;
         warning.clear();
     }
-    auto& io=ImGui::GetIO();
-    if(mx>=190 && mx<598 && my>=235 && my<705)
-        first=std::clamp(first-int(io.MouseWheel*2),0,std::max(0,count-rows));
-    for(int n=0;n<rows && n+first<count;n++) {
-        int j=first+n;
-        auto& q=draft[j];
-        float y=249+n*55;
-        bool over=hit(200,y,373,50);
-        if(over && clicked) {edit=j;warning.clear();}
-        rect(200,y,373,50,j==edit?rgb(0x124f9a):over?rgb(0x163d70):rgb(0x0e2b5a),12,j==edit?cyan:0,1.5f);
-        text(std::to_string(j+1),230,y+25,23,q.text.empty()?gold:cyan);
-        string summary=q.text.empty()?"Chưa có nội dung":q.text;
-        auto f=std::round(23*scale);
-        if(bold->CalcTextSizeA(f,10000,0,summary.c_str()).x>289*scale) {
-            auto cut=bold->CalcWordWrapPosition(f,summary.c_str(),summary.c_str()+summary.size(),266*scale);
-            summary=summary.substr(0,cut-summary.c_str())+"…";
-        }
-        text(summary,260,y+25,23,white,0,false);
+    if(count==maxQuestions) text("Tối đa "+std::to_string(maxQuestions)+" câu",414,253,19,muted);
+    for(int side:{-1,1}) {
+        float x=800+158*side;
+        bool enabled=edit+side>=0 && edit+side<count;
+        bool over=enabled && hit(x-29,182,58,56);
+        rect(x-27,183,54,54,over?rgb(0x1b4985):rgb(0x0e1b3e),10,
+             over?cyan:enabled?rgb(0x40689b):rgb(0x293e64),1.5f);
+        for(int dir:{-1,1}) line(x+side*5,210,x-side*5,210+dir*10,enabled?cyan:rgb(0x546689),3.5f);
+        if(over && clicked) {edit+=side;warning.clear();}
     }
-    if(count>rows) {
-        float bar=435.f*rows/count;
-        rect(580,249,5,435,rgb(0x14366d),2);
-        rect(580,249+(435-bar)*first/(count-rows),5,bar,rgb(0x59c3f3),2);
+    bool pick=count>1 && hit(686,182,228,56);
+    if(pick) {
+        rect(686,182,228,56,rgb(0x183a72),8);
+        if(clicked) {jumpPage=edit/perPage;confirm=Action::Jump;}
     }
-    line(603,182,603,700,rgb(0x21477d));
-    if(button("Trước",201,700,108,42,false,{},first>0)) first=std::max(0,first-rows);
-    text(std::to_string(first+1)+" – "+std::to_string(std::min(first+rows,count)),386,721,23,cyan);
-    if(button("Sau",463,700,108,42,false,{},first+rows<count)) first=std::min(count-rows,first+rows);
+    text("Câu "+std::to_string(edit+1)+" / "+std::to_string(count),count>1?787:800,210,count>99?26:31);
+    if(count>1) {
+        line(881,207,889,215,cyan,3);
+        line(889,215,897,207,cyan,3);
+    }
+    bool remove=count>1 && hit(1160,182,128,56);
+    ImU32 bin=count==1?rgb(0x6c7e9d):remove?white:alert;
+    if(remove && clicked) confirm=Action::Delete;
+    icon(Icon::Bin,1182,210,24,bin);
+    text("Xóa câu",1205,210,25,bin,0);
+
     auto& q=draft.at(edit);
-    text("Câu "+std::to_string(edit+1),639,210,34,white,0);
-    if(button("Xóa câu",1230,182,163,47,false,Icon::Bin,count>1)) confirm=Action::Delete;
-    text("Nội dung câu hỏi",639,267,27,cyan,0);
-    text("Tối đa 120 ký tự",1392,267,23,rgb(0x9ebde6),1,false);
-    text("Chọn chữ cái của đáp án đúng",639,382,27,cyan,0);
-    text("Tối đa 40 ký tự mỗi đáp án",1392,382,23,rgb(0x9ebde6),1,false);
-    ImGui::SetNextWindowPos(pos(621,284));
-    ImGui::SetNextWindowSize({789*scale,368*scale});
+    text("Nội dung câu hỏi",312,281,27,white,0);
+    text("Phương án trả lời",312,411,27,white,0);
+    text("Chọn đáp án đúng",1288,411,24,muted,1,false);
+    ImGui::SetNextWindowPos(pos(310,305));
+    ImGui::SetNextWindowSize({980*scale,365*scale});
     ImGui::Begin("##inputs",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
         ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse);
     ImGui::PushID(edit);
-    float f=roundf(28*scale);
+    float f=roundf(29*scale);
     ImGui::PushFont(bold,f);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{15*scale,(59*scale-f)/2});
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding,12*scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{17*scale,(62*scale-f)/2});
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding,6*scale);
+    ImGui::PushStyleColor(ImGuiCol_FrameBg,ImU32(0));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered,ImU32(0));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgActive,ImU32(0));
     auto field=[&](const char* id,string& value,const char* hint,float x,float y,float w) {
         char buf[1024]{};
         std::memcpy(buf,value.c_str(),std::min(value.size(),sizeof(buf)-1));
@@ -157,31 +156,42 @@ void App::editor() {
             value=buf;
             warning.clear();
         }
-        rect(x-1,y-1,w+2,61,0,13,ImGui::IsItemActive()?cyan:rgb(0x32649c),2);
+        return ImGui::IsItemActive();
     };
-    field("##question",q.text,"Nhập câu hỏi STEM...",639,289,751);
+    bool active=field("##question",q.text,"Nhập câu hỏi…",312,309,976);
+    rect(312,309,976,62,rgb(0x06122d),9,active?cyan:rgb(0x345382),2);
+    int len=chars(q.text);
+    text(std::to_string(len)+" / 120",1288,281,23,len>120?alert:muted,1,false);
     for(int i=0;i<3;i++) {
-        float y=407+i*80;
-        bool over=hit(639,y,62,59);
-        if(over && clicked) q.key=i;
-        bool chosen=q.key==i;
-        rect(639,y,62,59,chosen?rgb(0x0fa57b):over?rgb(0x1a5186):rgb(0x103365),13,chosen?rgb(0x69ffbd):hues[i]);
-        text(letters[i],670,y+29,32);
-        ImGui::PushID(i);field("##answer",q.answers[i],"Nhập đáp án...",717,y,673);ImGui::PopID();
-        if(chosen) {
-            circle(699,y+3,13,rgb(0x59ffbc));
-            icon(Icon::Check,699,y+3,16,rgb(0x042843));
-        }
+        float y=441+i*80;
+        bool over=hit(312,y,78,62) || hit(1140,y,148,62);
+        if(over && clicked) {q.key=i;warning.clear();}
+        bool selected=q.key==i;
+        ImGui::PushID(i);
+        bool focus=field("##answer",q.answers[i],"Nhập phương án…",391,y,739);
+        ImGui::PopID();
+        int n=chars(q.answers[i]);
+        rect(312,y,976,62,selected?rgb(0x073545):rgb(0x06122d),9,
+             focus?cyan:selected?mint:over?rgb(0x5291c1):rgb(0x345382),2);
+        text(letters[i],351,y+31,31,hues[i]);
+        line(390,y+13,390,y+49,selected?rgb(0x24757c):rgb(0x304971),1.5f);
+        if(focus || n>40) text(std::to_string(n)+" / 40",1213,y+31,21,n>40?alert:muted,1,false);
+        else if(selected) text("Đúng",1213,y+31,23,mint,1);
+        circle(1249,y+31,17,selected?mint:0,selected?0:over?white:rgb(0x749ac9),2.5f);
+        if(selected) icon(Icon::Check,1249,y+31,22,rgb(0x05203a));
     }
-    ImGui::PopStyleVar(2);ImGui::PopFont();ImGui::PopID();ImGui::End();
-    if(!warning.empty()) fit(warning,1018,680,764,65,26,2,rgb(0xffba76));
-    else text("Đáp án đúng   •   "+string(letters[q.key]),640,674,26,rgb(0x76fac5),0);
-
-    if(button("Tạo bộ mới",201,766,184,49)) confirm=Action::Reset;
-    if(button("Bộ mẫu",403,766,168,49)) confirm=Action::Sample;
-    if(button("Nhập JSON",639,756,204,59,false,Icon::Down)) files(false);
-    if(button("Xuất JSON",856,756,200,59,false,Icon::Up) && validate()) files(true);
-    if(button("Lưu và chơi",1074,756,315,59,true,Icon::Next) && validate()) {
+    ImGui::PopStyleColor(3);ImGui::PopStyleVar(2);ImGui::PopFont();ImGui::PopID();ImGui::End();
+    if(!warning.empty()) fit(warning,800,697,974,56,25,2,alert);
+    line(312,728,1288,728,rgb(0x294374),1.5f);
+    auto link=[&](float x,float w,const char* label,Action action) {
+        bool over=hit(x,754,w,56);
+        text(label,x+w/2,782,26,over?cyan:muted);
+        if(over && clicked) confirm=action;
+    };
+    link(296,180,"Tạo bộ mới",Action::Reset);
+    line(493,769,493,795,rgb(0x395781),2);
+    link(511,155,"Bộ mẫu",Action::Sample);
+    if(button("Lưu và chơi",970,750,318,66,true,Icon::Next) && validate()) {
         try {
             auto path=home/"questions.json";
             storage::write(path,draft);

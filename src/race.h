@@ -19,7 +19,7 @@ using Deck = std::vector<Question>;
 constexpr int maxQuestions = 200;
 struct Options {
     int seconds = 15;
-    bool audio = true, eco = false, shuffle = false;
+    bool audio = true, shuffle = false;
 };
 
 namespace storage {
@@ -36,7 +36,11 @@ struct Race {
     Deck order;
     int current=0, score=0, lives=3, lane=1, picked=-1;
     float remaining=15, reveal=0, time=0;
-    float position=1, velocity=0;
+    // Lane coordinates are continuous. A submitted lane becomes the next
+    // starting lane. Only a new race resets the chase camera to centre.
+    float position=1, velocity=0, camera=1, startLane=1;
+    double distance=0;
+    float speed=6, gateZ=13.45f, impactZ=0;
     Stage stage=Stage::Ready;
     int seconds=15;
     void start(const Deck& deck, Options opt);

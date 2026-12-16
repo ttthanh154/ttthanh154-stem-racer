@@ -14,24 +14,22 @@ SDL_Texture* App::tex(const string& name) {
     auto rgba=file ? stbi_load_from_memory(file,int(bytes),&w,&h,nullptr,4) : nullptr;
     SDL_free(file);
     if(!rgba) throw std::runtime_error("Lỗi hình ảnh "+name);
+    // Only the sky and skyline are sampled. Never upload the baked road.
+    if(name=="track") h=(h+1)/2;
     auto surface=SDL_CreateSurfaceFrom(w,h,SDL_PIXELFORMAT_RGBA32,rgba,w*4);
     if(name=="kart" && surface) {
-        // 627 pixels cover the vehicle on a 1440p display with room to spare.
-        // Downsample once so the moving texture uses a quarter of the VRAM.
-        if(auto small=SDL_ScaleSurface(surface,w/2,h/2,SDL_SCALEMODE_LINEAR)) {
-            SDL_DestroySurface(surface);
-            surface=small;
-        }
+        // The old kart artwork is only used as a small window icon.
         if(auto icon=SDL_ScaleSurface(surface,96,96,SDL_SCALEMODE_LINEAR)) {
+            SDL_DestroySurface(surface);
+            surface=icon;
             SDL_SetWindowIcon(win,icon);
-            SDL_DestroySurface(icon);
         }
     }
     auto t=SDL_CreateTextureFromSurface(renderer,surface);
     SDL_DestroySurface(surface);
     stbi_image_free(rgba);
     if(!t) throw std::runtime_error(SDL_GetError());
-    if(name=="track") SDL_SetTextureBlendMode(t,SDL_BLENDMODE_NONE);
+    SDL_SetTextureBlendMode(t,SDL_BLENDMODE_BLEND);
     SDL_SetTextureScaleMode(t,SDL_SCALEMODE_LINEAR);
     textures[name]=t;
     return t;

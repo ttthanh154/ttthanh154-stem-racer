@@ -43,7 +43,7 @@ static json read(const fs::path& path) {
     if(file.tellg()>1024*1024) throw runtime_error("Tệp lớn hơn 1 MB.");
     file.seekg(0);
     auto value=json::parse(file,nullptr,false);
-    if(value.is_discarded()) throw runtime_error("Tệp JSON không hợp lệ.");
+    if(value.is_discarded()) throw runtime_error("Dữ liệu đã lưu không hợp lệ.");
     return value;
 }
 static void save(const fs::path& path,const json& value) {
@@ -97,14 +97,14 @@ void write(const fs::path& path,const Deck& deck) {
     save(path,data);
 }
 void write(const fs::path& path,Options o) {
-    save(path,{{"seconds",o.seconds},{"audio",o.audio},{"eco",o.eco},{"shuffle",o.shuffle}});
+    save(path,{{"seconds",o.seconds},{"audio",o.audio},{"shuffle",o.shuffle}});
 }
 Options settings(const fs::path& path) {
     try {
         auto data=read(path);
         int sec=data.at("seconds");
         if(sec!=10 && sec!=15 && sec!=30 && sec!=60) return {};
-        return {sec,data.at("audio"),data.at("eco"),data.at("shuffle")};
+        return {sec,data.at("audio"),data.at("shuffle")};
     } catch(...) { return {}; }
 }
 }

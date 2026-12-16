@@ -34,35 +34,21 @@ ba lượt. Trò chơi kết thúc khi hết câu hoặc hết lượt.
     Biểu tượng loa         Bật hoặc tắt hiệu ứng âm thanh
     Enter                  Chơi lại ở màn kết quả
 
-Trong mục tạm dừng, bạn có thể giới hạn ở 30 FPS để giảm tải máy.
-Việc trộn câu và thời gian 10, 15, 30 hoặc 60 giây áp dụng từ lượt
-chơi mới. Chọn Chơi lại để dùng ngay các thiết lập mới.
+Trong mục tạm dừng, bạn có thể trộn thứ tự câu hỏi và chọn thời gian
+10, 15, 30 hoặc 60 giây mỗi câu. Các thay đổi áp dụng từ lượt chơi
+tiếp theo. Chọn Chơi lại để dùng ngay thiết lập mới.
 
 TỰ SOẠN NỘI DUNG
-1. Mở Bộ câu hỏi. Chọn một câu để sửa hoặc nhấn Tạo bộ mới.
-2. Nhập câu hỏi và ba phương án. Bấm chữ A, B hoặc C cạnh đáp án đúng.
-   Dấu tích xanh cho biết đáp án đã chọn.
-3. Nhấn Thêm câu để tiếp tục. Mỗi bộ có 1–200 câu. Nội dung câu hỏi tối
-   đa 120 ký tự, mỗi đáp án tối đa 40 ký tự, không trùng nhau.
-4. Nhấn Lưu và chơi để lưu bộ hiện tại trên máy và bắt đầu lại từ đầu.
+1. Mở Bộ câu hỏi. Dùng mũi tên trái hoặc phải để đổi câu. Bấm vào số
+   câu ở giữa để chuyển nhanh đến câu bất kỳ. Chọn Tạo bộ mới nếu
+   muốn bắt đầu với một câu trống.
+2. Nhập câu hỏi và ba phương án khác nhau. Bấm chữ A, B, C hoặc ô tròn
+   bên phải để đánh dấu đáp án đúng. Dấu tích xanh cho biết lựa chọn.
+3. Bấm Thêm câu để soạn tiếp. Mỗi bộ có 1–200 câu. Câu hỏi tối đa
+   120 ký tự, mỗi phương án tối đa 40 ký tự.
+4. Nhấn Lưu và chơi để thay bộ đã lưu trên máy và bắt đầu lượt mới.
+   Nếu còn thiếu nội dung, trò chơi sẽ chỉ ra câu cần hoàn thiện.
 
-Trước khi thay một bộ đã lưu, chọn Xuất JSON để giữ bản riêng của bộ cũ.
-Trên máy khác, dùng Nhập JSON hoặc kéo tệp vào cửa sổ. Sau khi kiểm tra,
-chọn Lưu và chơi. Chọn Bộ mẫu để lấy lại 10 câu STEM đi kèm.
-
-Tệp assets/stem.json là mẫu UTF-8 có thể dùng để soạn bộ mới. Ví dụ
-
-[
-  {
-    "question": "Một byte gồm bao nhiêu bit?",
-    "answers": ["8 bit", "16 bit", "32 bit"],
-    "correct": "A"
-  }
-]
-
-Dữ liệu nằm trong thư mục người dùng do SDL_GetPrefPath cấp.
-Trên Windows thường là %APPDATA%\PY Talents\STEM Racer\
-Trên Linux thường là ~/.local/share/PY Talents/STEM Racer/
-Câu hỏi lưu trong questions.json, thiết lập lưu trong options.json.
-Chương trình không gửi dữ liệu đi. Khi trình chọn tệp của Linux không
-khả dụng, có thể kéo thả tệp để nhập và sao chép questions.json để xuất.
+Chọn Bộ mẫu để lấy lại 10 câu STEM có sẵn. Bấm Esc hoặc dấu × để
+đóng trình soạn và quay lại. Bộ đã lưu chỉ thay đổi khi bạn nhấn
+Lưu và chơi. Câu hỏi và thiết lập được giữ trên máy của bạn.

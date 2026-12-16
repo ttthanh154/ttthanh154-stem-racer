@@ -16,7 +16,15 @@ Tải [bản phát hành mới nhất](https://github.com/ttthanh154/ttthanh154-
 
 Bộ cài Windows dành cho tài khoản hiện tại, chưa được ký số. Có thể so sánh mã SHA-256 trong `SHA256SUMS.txt` với kết quả của `Get-FileHash .\setup.exe -Algorithm SHA256` trong PowerShell. Khi gỡ ứng dụng, câu hỏi và thiết lập cá nhân vẫn được giữ.
 
-Nhấn **A / ←** để rẽ trái, **W / ↑** để đi thẳng, **D / →** để rẽ phải. Mỗi lần nhấn chốt một đáp án. Mở **Bộ câu hỏi** để soạn, nhập hoặc xuất JSON. Game có sẵn [10 câu STEM mẫu](assets/stem.json) và chạy ngoại tuyến.
+Nhấn **A / ←** để chọn làn trái, **W / ↑** để chọn làn giữa hoặc **D / →** để chọn làn phải. Có thể nhấp trực tiếp vào cổng. Xe sẽ giữ làn vừa chọn khi chuyển câu. Mỗi lần nhấn chốt một đáp án. Game có sẵn [10 câu STEM mẫu](assets/stem.json) và chạy ngoại tuyến.
+
+## Soạn câu hỏi
+
+Mở **Bộ câu hỏi** để sửa từng câu. Dùng hai mũi tên để chuyển câu hoặc nhấn số câu ở giữa để chọn nhanh. Điền ba phương án, nhấn chữ cái hoặc vòng tròn để đánh dấu đáp án đúng. Chọn **Thêm câu** để soạn tiếp hoặc **Lưu và chơi** để bắt đầu. Mỗi bộ có tối đa 200 câu.
+
+![Soạn câu hỏi và chọn đáp án đúng](docs/Bo-cau-hoi.png)
+
+Bản 1.1.0 đọc được bộ câu hỏi và thiết lập đã lưu từ 1.0.0. Trình soạn chỉ lưu bộ hiện tại trên máy. Chọn **Tạo bộ mới** hoặc **Bộ mẫu** sẽ thay bản nháp. Game chỉ thay bộ đã lưu khi bạn chọn **Lưu và chơi**.
 
 ## Biên dịch
 
@@ -51,15 +59,17 @@ Khi đã có cả `build/portable` và `build/windows`, chạy `bash scripts/pac
 
 ## Kiểm tra
 
-Tham số `--self-test` mở cửa sổ ẩn, dùng thư mục tạm và kiểm tra luồng chơi, nhập văn bản, lưu, tải tệp và âm thanh. Có thể thêm tên thư mục để lưu ảnh BMP. Đặt `STEM_TEST_GPU=1` để SDL chọn trình kết xuất thay cho chế độ phần mềm. Chạy `bash scripts/demo.sh` để xuất clip 30 hình/giây bằng FFmpeg. Cần khoảng 3,6 GB trống cho khung hình trung gian.
+Tham số `--self-test` mở cửa sổ ẩn, dùng thư mục tạm và kiểm tra luồng chơi, camera, góc chiếu khi đổi làn, trình soạn câu hỏi, lưu dữ liệu và âm thanh. Có thể thêm tên thư mục để lưu ảnh BMP. Đặt `STEM_TEST_GPU=1` để SDL chọn trình kết xuất thay cho chế độ phần mềm. Chạy `bash scripts/demo.sh` để xuất clip 60 hình/giây bằng FFmpeg. Cần khoảng 7,2 GB trống cho khung hình trung gian.
 
 ## Kết cấu
 
 - `race.cpp` quản lý thời gian, khóa phím lặp, tính điểm và chuyển câu.
 - `storage.cpp` kiểm tra JSON và ghi qua tệp tạm. `editor.cpp` tách bản nháp và dữ liệu đã lưu.
-- `track.cpp` chiếu vạch đường, cổng và hạt hiệu ứng theo độ sâu. Thân xe và phong cảnh là ảnh kết xuất sẵn. Cánh gió dùng hình học 3D, phép quay quanh trục Y và phép chiếu phối cảnh trong `wing.cpp`. Cờ và vải áo dùng lưới có điểm neo, sóng gió và ánh sáng theo đỉnh trong `fabric.h`, `fabric.cpp` và `track.cpp`.
+- `camera.h` chiếu tọa độ trong không gian lên màn hình. `race.cpp` cập nhật quãng đường, tốc độ và độ trễ của camera khi xe đổi làn.
+- `road.cpp`, `campus.cpp` và `track.cpp` dựng mặt đường, dải phân cách, công trình hai bên đường và cổng đáp án. Cảnh xa dùng hình bầu trời. Cây và bụi hoa là các ảnh có nền trong suốt đặt ở nhiều vị trí trong không gian, tạo bằng `scripts/greenery.cpp`.
+- `kart.cpp` dựng xe, bánh và tài xế bằng lưới tam giác. `wing.cpp` chiếu logo theo góc xoay của cánh gió. `fabric.cpp` và `fabric.h` tạo chuyển động của cờ và vải áo. Ảnh xe cũ chỉ dùng cho biểu tượng cửa sổ.
 - `devices.cpp` tổng hợp tín hiệu stereo khi có sự kiện. Không có tiến trình web, phần nhận diện webcam hay dịch vụ nền.
-- `main.cpp` giới hạn 60 FPS hoặc 30 FPS, giảm tần suất vẽ khi mở menu và ngừng vẽ khi thu nhỏ hoặc mất tiêu điểm. Trình biên tập dùng chung bộ đệm hình ảnh. Kết quả thực tế phụ thuộc phần cứng và trình điều khiển.
+- `main.cpp` giới hạn 60 FPS khi chơi, giảm tần suất vẽ khi mở menu và ngừng vẽ khi thu nhỏ hoặc mất tiêu điểm. Trình biên tập dùng chung bộ đệm hình ảnh. Kết quả thực tế phụ thuộc phần cứng và trình điều khiển.
 - Hình ảnh đã biên dịch sẵn trong `assets/art`. Để thay đổi đồ họa vector, có thể chạy lại `scripts/art.cjs` với Node.js và `@resvg/resvg-js` 2.6.2. Biểu trưng trong `scripts/brand.svg` được vẽ lại theo mẫu PY Talents. Phiên bản gọn trên áo dùng chữ PY. Logo ở đuôi xe có nhiều độ phân giải để hạn chế răng cưa.
 
 ## Thành phần đi kèm

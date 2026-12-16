@@ -5,7 +5,7 @@ frames=$(mktemp -d)
 mkdir -p release
 echo "Frames: $frames"
 STEM_MOVIE=1 STEM_TEST_GPU=1 SDL_VIDEO_DRIVER=offscreen ./build/portable/STEM-Racer --self-test "$frames"
-ffmpeg -nostdin -y -framerate 30 -start_number 10000 -i "$frames/%05d.bmp" \
+ffmpeg -nostdin -y -framerate 60 -start_number 10000 -i "$frames/%05d.bmp" \
   -f f32le -ar 32000 -ac 2 -i "$frames/demo.f32" -c:v libx264 -preset fast \
   -pix_fmt yuv420p -threads 4 -crf 17 -c:a aac -ar 48000 -b:a 160k \
   -movflags +faststart -shortest release/STEM-Racer-demo.mp4

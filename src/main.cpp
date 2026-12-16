@@ -9,7 +9,7 @@ static fs::path utf8path(const char* p){ return fs::path(reinterpret_cast<const 
 
 void App::init(bool headless) {
     testing=headless;
-    SDL_SetAppMetadata("STEM Racer","1.0.0","vn.pytalents.stemracer");
+    SDL_SetAppMetadata("STEM Racer","1.1.0","vn.pytalents.stemracer");
     if(!SDL_Init(SDL_INIT_VIDEO)) throw std::runtime_error(SDL_GetError());
     assets=utf8path(SDL_GetBasePath())/"assets";
     if(!testing) {
@@ -103,29 +103,8 @@ void App::event(SDL_Event& e) {
             if(!testing && panel==Panel::None && game.stage!=Stage::Ready) panel=Panel::Pause;
             break;
         case SDL_EVENT_WINDOW_FOCUS_GAINED: active=true;break;
-        case SDL_EVENT_DROP_FILE:
-            if(!dialog && e.drop.data) {
-                if(panel!=Panel::Editor) openEditor();
-                loadDraft(utf8path(e.drop.data));
-            }
-            break;
-        case SDL_EVENT_USER:
-            dialog=false;
-            if(e.user.code<0) warning="Không mở được hộp chọn tệp. Có thể thả tệp JSON vào cửa sổ.";
-            if(e.user.data1) {
-                fs::path path=utf8path(static_cast<char*>(e.user.data1));
-                SDL_free(e.user.data1);
-                if(e.user.code==1) {
-                    try {
-                        if(!path.has_extension()) path+=".json";
-                        storage::write(path,draft);
-                        notify("Đã xuất bộ câu hỏi.");
-                    } catch(const std::exception& ex) { warning=ex.what(); }
-                } else loadDraft(path);
-            }
-            break;
         case SDL_EVENT_KEY_DOWN: {
-            if(e.key.repeat || dialog) break;
+            if(e.key.repeat) break;
             auto key=e.key.key;
             if(key==SDLK_F11) {
                 SDL_SetWindowFullscreen(win,!(SDL_GetWindowFlags(win)&SDL_WINDOW_FULLSCREEN));
@@ -176,7 +155,7 @@ void App::draw() {
     hovered=false;
     mx=(io.MousePos.x-ox)/scale;
     my=(io.MousePos.y-oy)/scale;
-    clicked=ImGui::IsMouseClicked(0) && !dialog;
+    clicked=ImGui::IsMouseClicked(0);
     dl=ImGui::GetBackgroundDrawList();
     Panel original=panel;
     world();
@@ -202,8 +181,6 @@ void App::frame(const char* capture) {
     ImGui::Render();
     SDL_SetRenderDrawColor(renderer,3,11,45,255);
     SDL_RenderClear(renderer);
-    auto bg=tex("track");
-    if(!SDL_RenderTexture(renderer,bg,nullptr,nullptr)) throw std::runtime_error(SDL_GetError());
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(),renderer);
     if(capture) {
         auto pixels=SDL_RenderReadPixels(renderer,nullptr);
@@ -237,9 +214,7 @@ int main(int argc,char** argv) {
             last=now;
             app.frame();
             // Sleep between presentations, never spin. Menus wake on input.
-            int cap=app.options.eco?30:60;
-            if(app.panel!=Panel::None) cap=30;
-            if(app.game.stage==Stage::Ready) cap=std::min(cap,30);
+            int cap=app.panel==Panel::None?60:30;
             Uint64 target=now+1000000000u/cap;
             Uint64 done=SDL_GetTicksNS();
             if(target>done) SDL_DelayNS(target-done);
@@ -264,7 +239,7 @@ void App::sound(Sound s) {
     if(!testing) audio.play(s,game.lane);
     else if(movieFrame>=0) {
         auto clip=Audio::synth(s,game.lane);
-        size_t p=size_t(movieFrame)*Audio::rate/30*2;
+        size_t p=size_t(movieFrame)*Audio::rate/movieRate*2;
         mix.resize(std::max(mix.size(),p+clip.size()));
         std::copy(clip.begin(),clip.end(),mix.begin()+p);
     }

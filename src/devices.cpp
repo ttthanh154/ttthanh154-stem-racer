@@ -65,12 +65,12 @@ std::vector<float> Audio::synth(Sound cue,int lane) {
             bell(.87f,1975.53f,.51f,.067f,-.28f);
             break;
         case Sound::Wrong:
-            rush(.36f,.42f,.77f,pan,.89f);
-            rush(.365f,1.2f,.61f,pan,.115f);
-            motor(.35f,.29f,115,35,.31f,pan);
-            motor(.48f,.44f,332,109,.109f,pan);
-            bell(.43f,1732,.26f,.12f,pan);
-            bell(.49f,1193,.25f,.08f,-pan);
+            rush(.56f,.42f,.77f,pan,.89f);
+            rush(.565f,1.2f,.61f,pan,.115f);
+            motor(.55f,.29f,115,35,.31f,pan);
+            motor(.68f,.44f,332,109,.109f,pan);
+            bell(.63f,1732,.26f,.12f,pan);
+            bell(.69f,1193,.25f,.08f,-pan);
             break;
         case Sound::Timeout:
             motor(0,.36f,395,348,.16f,0);

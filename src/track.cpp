@@ -1,201 +1,138 @@
 #include "app.h"
-#include "fabric.h"
-
+#include "camera.h"
+using namespace circuit;
+void drawRails(App&,const Camera&);
 namespace {
-float unit(float x){return std::clamp(x,0.f,1.f);}
-float smooth(float x){x=unit(x);return x*x*(3-2*x);}
-ImU32 fade(ImU32 c,float alpha){return (c&0xffffff)|(ImU32(unit(alpha)*255)<<24);}
-float cycle(float t){return t-std::floor(t);}
+float smooth(float x){return ease(x);}
+float unit(float x){return sat(x);}
+ImU32 fade(ImU32 c,float alpha){return (c&0xffffff)|(ImU32(sat(alpha)*255)<<24);}
 }
-// A road plane in perspective. Use unmarked asphalt from the center of the
-// track as the material. Keep the shoulders, sunlight and scenery in place.
-void App::road() {
-    float dx=ox/scale,dy=oy/scale;
-    float horizon=422.f-dy*.062f, slope=1.45f*(800+dx)/800*450/(450+dy);
-    float maxDepth=901+dy-horizon;
-    float z=game.time*.55f;
-    if(game.stage==Stage::Reveal) {
-        float a=game.reveal;
-        if(game.correct()) z+=1.7f*smooth((a-.25f)*.74f);
-        else z-=std::max(0.f,a-.38f)*.60f;
-    }
-    ImTextureID surface=(ImTextureID)(uintptr_t)tex("track");
-    // Keep the original light and shadows on the pavement. Mirror clean
-    // strips at the same depth, then project our moving markings over them.
-    float start=10, end=std::min(maxDepth,660.f/slope);
-    for(int d:{-1,1}) {
-        auto corner=[&](float a,float edge){return pos(800+d*slope*a*edge,horizon+a);};
-        auto uv=[&](float a,float edge){return V{.5f+d*slope*a*edge/(1600+2*dx),(horizon+a+dy)/(900+2*dy)};};
-        dl->AddImageQuad(surface,corner(start,.77f),corner(start,1.80f),corner(end,1.80f),corner(end,.77f),
-            uv(start,.77f),uv(start,.035f),uv(end,.035f),uv(end,.77f));
-    }
-    for(int i=0;i<32;i++) {
-        float n=i-cycle(z*4.6f+.28f);
-        float a=540/(n+1.f),b=n>.54f?std::min(maxDepth,540/(n+.46f)):maxDepth;
-        if(a>maxDepth) continue;
-        for(int d:{-1,1}) {
-            float s=d*slope;
-            auto corner=[&](float depth,float edge){
-                return pos(800+(s+edge)*depth,horizon+depth);
-            };
-            dl->AddQuadFilled(corner(a,-.053f),corner(a,.053f),corner(b,.053f),corner(b,-.053f),rgb(0xf2f5ff));
-        }
-    }
-}
-void App::car(float x,float bottom,float w) {
-    float t=game.time;
-    float boost=game.correct()?smooth((game.reveal-.24f)*5)*(1-smooth((game.reveal-1)*2)):0;
-    float bump=game.reveal>0 && !game.correct()?std::sin(unit((game.reveal-.37f)*2.1f)*3.14159f):0;
-    float tilt=std::clamp(game.velocity*.005f,-.035f,.035f)+bump*std::sin(32*t)*.09f;
-    x+=bump*std::sin(32*t)*14;
-    float h=w*.95f, left=x-w*.5f, top=bottom-h+1.7f*std::sin(12*t)-bump*32;
-    pic("aura",x-w*.76f,bottom-h*.21f,w*1.52f,h*.41f,rgb(0x000923,219));
-    pic("aura",x-w*.62f,bottom-h*.12f,w*1.24f,h*.2f,rgb(0x001334,240));
-    pic("aura",x-w*.45f,bottom-h*.17f,w*.9f,h*.26f,rgb(0x008eff,190));
-    pic("kart",left,top,w,h,white,tilt,x,bottom);
 
-    // A sewn back panel with anchored collar and belt. The airflow lifts
-    // the fabric off the torso and moves creases outwards from the spine.
-    float c=std::cos(tilt),s=std::sin(tilt);
-    float wind=10*t+boost*2.7f;
-    float strength=.69f+.36f*boost+.12f*std::abs(game.velocity);
-    float sewn=scale*w*.216f;
-    fabric(dl,tex(sewn<43?"jersey52":sewn<72?"jersey84":sewn<112?"jersey128":"jersey196"),options.eco?7:12,options.eco?6:10,[&](float u,float v) {
-        float edge=2*u-1;
-        float free=std::sin(3.141593f*v);
-        float phi=wind-6.6f*v-3*edge*edge;
-        float side=std::sin(1.25f*wind-7*v+3*edge);
-        float z=free*strength*(.68f+.33f*std::sin(phi)+.16f*side);
-        float px=w*((.108f+z*.017f)*edge+.006f*free*side);
-        float py=top-bottom+h*(.348f+.173f*v-.012f*z+.007f*free*side);
-        float light=.96f+strength*free*(.088f*std::cos(phi)+.089f*edge*side);
-        return ClothPoint{pos(x+c*px-s*py,bottom+s*px+c*py),light};
-    });
-    float yaw=.34f*std::tanh(.32f*game.velocity)
-        +.135f*(game.position-1)*(1-smooth((game.reveal-1.4f)*1.6f))
-        +.021f*std::sin(t*2.9f);
-    float localY=top+h*.642f-bottom;
-    wing(x-s*localY,bottom+c*localY,w,tilt,yaw,boost);
-    for(int side:{-1,1}) {
-        float px=x+w*.108f*side+tilt*h*.15f,py=top+h*.844f+tilt*w*.108f*side;
-        float length=h*(.46f+.045f*std::sin(34*t+side)+boost*.6f);
-        float offset=w*.118f*side-game.velocity*16;
-        pic("aura",px-39,py-36,78,83,rgb(0x12f9ff,160));
-        for(int r=4;r>=1;--r) {
-            float v=w*.026f*r;
-            dl->AddQuadFilled(pos(px-v,py),pos(px+v,py),pos(px+offset+v*1.4f,py+length),pos(px+offset-v*1.4f,py+length),rgb(0x008cff,28));
-            dl->AddTriangleFilled(pos(px-v*.54f,py),pos(px+v*.54f,py),pos(px+offset*.8f,py+length*.82f),r==1?rgb(0xe8ffff,230):rgb(0x00ebff,70));
-        }
-        circle(px,py,w*.026f,rgb(0xefffff,230));
-    }
-    pic("aura",x+h*tilt-30,top-17,60,60,rgb(0xffdf33,int(106+70*std::sin(7*t))));
-}
 void App::world() {
-    bool reveal=game.stage==Stage::Reveal || game.stage==Stage::Finish;
+    const Camera cam(game);
+    bool reveal=!game.accepting();
     bool success=reveal && game.correct();
-    float t=game.time, rt=game.reveal;
-    float back=smooth((rt-2.1f)/.55f);
-    float drive=success?smooth((rt-.31f)/1.08f):0;
-    float jump=success?std::sin(3.14159f*drive):0;
-    float shake=reveal && !success ? std::sin(rt*99)*std::sin(unit((rt-.37f)/.34f)*3.14159f)*8 : 0;
-    float dx=ox/scale,dy=oy/scale;
+    float t=game.time,rt=game.reveal;
     road();
     flags();
-    dl->AddRectFilledMultiColor(pos(-dx,520),pos(1600+dx,900+dy),0,0,rgb(0x031542,116),rgb(0x031542,116));
-    // Light trails are projected from the vanishing point with increasing speed.
-    int streaks=options.eco?12:32;
-    for(int k=0;k<streaks;++k) {
-        float phase=cycle(t*(.51f+.04f*(k%11))+k*.618033f+drive*1.7f);
-        float depth=phase*phase;
-        float side=(k%2?1.f:-1.f)*(260+(k*139)%1170);
-        float reach=depth*(.045f+(k%6)*.022f+drive*.11f);
-        auto ray=[&](float z){return pos(800+side*z,459+565*z);};
-        dl->AddLine(ray(depth),ray(depth+reach),rgb(k%5==0?0x8cdcff:0xf4fdff,int((60+100*jump)*unit(depth*1.8f))),scale*(1+depth*5));
-    }
-    // Gates approach on the same road plane as their shadows. Text stays crisp
-    // because it is laid out independently from the gate texture.
-    for(int i=0;i<3;i++) {
-        float delta=(i-1)*352.f;
-        bool chosen=game.picked==i && reveal;
-        bool target=game.question().key==i && reveal;
-        bool focus=panel==Panel::None && !reveal && hit(800+delta-174,215,348,358);
+    drawRails(*this,cam);
+    auto proj=[&](float x,float y,float z) {
+        auto p=cam.project(x,y,z);
+        return pos(p.x,p.y);
+    };
+
+    // The gantries have a lit front, a deep inner wall and feet on the
+    // ground. The sign lifts to clear the camera as the kart races through.
+    float z=game.gateZ+3.7f*(1-ease(arrival));
+    float lift=success?1.95f*ease((11.5f-z)/7.1f):0.f;
+    float alpha=ease(arrival*2)*(success?ease((z-1.6f)/1.25f):1-ease((rt-1.45f)/.66f));
+    for(int i=0;i<3 && alpha>.005f;++i) {
+        float base=laneX(i);
+        auto q=cam.project(base,0,z);
+        if(q.x+3*q.scale < -ox/scale || q.x-3*q.scale > 1600+ox/scale) continue;
+        auto l=cam.project(base-laneWidth/2,0,z),r=cam.project(base+laneWidth/2,0,z);
+        bool chosen=reveal && game.picked==i, target=reveal && game.question().key==i;
+        bool focus=panel==Panel::None && !reveal && hit(l.x,q.y-3.58f*q.scale,r.x-l.x,3.94f*q.scale);
         if(focus && clicked) {answer(i);clicked=false;}
-        float enter=smooth(std::min(1.f,arrival*1.2f-i*.08f));
-        float k=1+drive*drive*3.2f-(1-enter)*.26f;
-        float x=800+delta*k-(game.lane-1)*352.f*(k-1+drive)+shake;
-        float y=501+92*(k-1);
-        float alpha=enter*(1-smooth((drive-.59f)*3.4f))*(1-back);
-        if(reveal && !chosen && !target) alpha*=1-.23f*smooth(rt*4);
-        if(alpha<.01f) continue;
-        float w=355*k+(focus?12.f:0.f),h=w*.832f;
-        auto ink=target && rt>.45f?rgb(0x45ffaf):hues[i];
-        pic("aura",x-w*.7f,y-24,w*1.4f,58,fade(rgb(0x001238),alpha*.82f));
-        pic("aura",x-w*.75f,y-h*.14f,w*1.5f,h*.56f,fade(ink,alpha*(chosen||focus?.87f:.48f)));
-        if(focus || target) pic("aura",x-w*.69f,y-h*.96f,w*1.38f,h*.94f,fade(ink,alpha));
-        pic("gate"+std::to_string(i),x-w*.5f,y-h*.96f,w,h,fade(white,alpha));
+        auto ink=target && rt>.47f?rgb(0x45ffaf):hues[i];
+        float a=alpha;
+        float w=r.x-l.x;
+        pic("aura",q.x-w*.7f,q.y-.08f*w,w*1.4f,w*.18f,fade(rgb(0x001238),a*.82f));
+        pic("aura",q.x-w*.74f,q.y-w*.15f,w*1.48f,w*.48f,fade(ink,a*(chosen||focus?.8f:.49f)));
+        if(focus || target) pic("aura",q.x-w*.68f,q.y-w*.82f,w*1.36f,w*.83f,fade(ink,a*.66f*ease((z-6.f)/4)));
+        auto g=[&](float x,float y,float back=0) {return proj(base+x,y,z+back);};
         for(int s:{-1,1}) {
-            pic("aura",x+w*s*.398f-w*.155f,y-h*.074f,w*.31f,h*.155f,fade(ink,alpha));
-            pic("aura",x+w*s*.398f-w*.1f,y-h*.027f,w*.2f,h*.056f,fade(white,alpha*.86f));
+            float u=s*1.7f;
+            dl->AddQuadFilled(g(u,0),g(u,0,.85f),g(u,1.49f+lift,.85f),g(u,1.49f+lift),fade(rgb(0x0b3261),a));
+            dl->AddQuadFilled(g(u,0,.66f),g(u,0,.78f),g(u,1.45f+lift,.78f),g(u,1.45f+lift,.66f),fade(ink,a*.8f));
         }
-        if(k<2.6f) {
-            float labelAlpha=alpha*(1-smooth((k-1.78f)*1.28f));
-            text(letters[i],x,y-h*.785f,64,fade(white,labelAlpha),.5f,true,true);
-            fit(game.question().answers[i],x,y-h*.52f,w*.83f,h*.261f,44,3,fade(white,labelAlpha));
+        auto id=ImTextureID(uintptr_t(tex("gate"+std::to_string(i))));
+        // Keep the typography flat to the sign; extend only the legs.
+        auto face=[&](float u,float v){
+            float y=(.957f-v)*3.68f+lift*(1-sat((v-.706f)/.251f));
+            return g((u-.5f)*laneWidth,y);
+        };
+        constexpr float cuts[]={0,.706f,.957f,1};
+        for(int k=0;k<3;k++) {
+            float u=cuts[k],v=cuts[k+1];
+            dl->AddImageQuad(id,face(0,u),face(1,u),face(1,v),face(0,v),{0,u},{1,u},{1,v},{0,v},fade(white,a));
         }
-        if(reveal && !success && rt>.25f && (chosen || target)) {
-            circle(x,y-57,32,target?rgb(0x00b072):rgb(0xf42d41),white,3);
-            icon(target?Icon::Check:Icon::X,x,y-57,42);
+        for(int s:{-1,1}) {
+            auto b=cam.project(base+s*1.81f,0,z);
+            pic("aura",b.x-w*.14f,b.y-w*.08f,w*.28f,w*.16f,fade(ink,a));
+            pic("aura",b.x-w*.09f,b.y-w*.024f,w*.18f,w*.048f,fade(white,a*.94f));
         }
+        float label=a*ease((z-5.75f)/2.25f);
+        if(label>.01f) {
+            auto letter=cam.project(base,2.92f+lift,z),answerPos=cam.project(base,2.01f+lift,z);
+            float k=std::clamp(w/352.f,.75f,1.27f);
+            text(letters[i],letter.x,letter.y,62*k,fade(white,label),.5f,true,true);
+            fit(game.question().answers[i],answerPos.x,answerPos.y,w*.82f,w*.217f,43*k,3,fade(white,label));
+        }
+        if(reveal && !success && rt>.38f && (chosen || target)) {
+            auto badge=cam.project(base,.79f,z);
+            circle(badge.x,badge.y,31,fade(target?rgb(0x00b072):rgb(0xf42d41),a),fade(white,a),3);
+            icon(target?Icon::Check:Icon::X,badge.x,badge.y,42,fade(white,a));
+        }
+        if(z<6.f) continue;
         for(int j=0;j<2;j++) {
-            float cy=y+8+j*26;
-            float cx=x+delta*(.081f+.075f*j);
-            float r=52+j*11.f;
-            float glow=.84f+.15f*std::sin(t*5-j*1.8f);
-            pic("aura",cx-108,cy-34,216,112,fade(ink,.68f*glow*alpha));
+            float f=z-.17f-1.38f*j;
+            float glow=(.83f+.15f*std::sin(t*5-j*1.8f))*ease((z-6.f)/2);
+            auto ground=cam.project(base,.016f,f-.73f);
+            float radius=ground.scale*1.43f;
+            pic("aura",ground.x-radius,ground.y-radius*.4f,2*radius,radius*.84f,fade(ink,.68f*glow*a));
             for(int s:{-1,1}) {
-                auto p1=pos(cx,cy),p2=pos(cx+s*r*.76f,cy+16),p3=pos(cx+s*r,cy+31),p4=pos(cx,cy+12);
-                dl->AddQuadFilled(p1,p2,p3,p4,fade(ink,alpha*glow));
-                line(cx,cy+1,cx+s*r*.76f,cy+17,fade(white,alpha*.77f*glow),2.6f);
+                auto p=g(0,.012f,f-z),b=g(.67f*s,.012f,f-z-.76f);
+                dl->AddQuadFilled(p,b,g(.75f*s,.012f,f-z-1.36f),g(0,.012f,f-z-.55f),fade(ink,a*glow));
+                dl->AddLine(p,b,fade(white,a*.8f*glow),scale*2.4f);
             }
         }
     }
-    float x=800+(game.position-1)*464*(1-drive)*(1-back);
-    if(!success && game.picked>=0) {
-        float cx=800+(game.lane-1)*446;
-        float a=smooth(rt*4)*(1-back);
-        float y=570-72*a;
-        pic("aura",cx-227,y-54,454,194,fade(rgb(0xff2f0a),a*.77f));
-        for(int j:{-1,1}) {
-            rect(cx+j*141-10,y+20,20,83,fade(rgb(0x202746),a),4);
-            rect(cx+j*141-26,y+95,52,11,fade(rgb(0x141b2f),a),3);
+    if(reveal && !success && game.picked>=0 && rt<1.68f) {
+        // A physical stop in the chosen lane, retracting before take-off.
+        float x=laneX(game.lane);
+        float distance=std::max(5.92f,11.73f-game.impactZ);
+        float h=ease(rt*4)*(1-ease((rt-1.15f)*2));
+        float shock=std::sin(35*rt)*ease((rt-.54f)*19)*(1-ease((rt-.62f)*3));
+        auto post=[&](float u,float v){return proj(x+u,h*v+.049f*shock*u,distance+.13f*shock);};
+        auto board=[&](float u,float y,float v,float top,ImU32 c) {
+            dl->AddQuadFilled(post(u,y),post(v,y),post(v,top),post(u,top),c);
+        };
+        for(float s:{-1.f,1.f}) {
+            board(s*1.27f-.09f,0,s*1.27f+.09f,1.12f,rgb(0x1e2b48));
+            board(s*1.27f-.21f,0,s*1.27f+.21f,.08f,rgb(0x0c1637));
         }
-        rect(cx-170,y,340,63,fade(rgb(0xd3292c),a),7,fade(white,a),3);
-        for(int i=-2;i<=2;++i){
-            float u=cx+i*61;
-            dl->AddQuadFilled(pos(u-27,y+57),pos(u+3,y+5),pos(u+29,y+5),pos(u-2,y+57),fade(rgb(0xffefe2),a));
+        board(-1.59f,.64f,1.59f,1.28f,rgb(0x671831));
+        board(-1.59f,.73f,1.59f,1.28f,rgb(0xff383c));
+        board(-1.59f,1.23f,1.59f,1.28f,rgb(0xffcd69));
+        for(int j=-2;j<=2;++j) {
+            float u=j*.58f;
+            dl->AddQuadFilled(post(u-.29f,.73f),post(u-.014f,.73f),post(u+.257f,1.23f),post(u,1.23f),white);
         }
     }
-    float push=success?drive*(1-back):.29f*smooth(rt/.36f)*(1-smooth((rt-.36f)/.49f));
-    car(x,850-248*push,300-124*push);
+    auto center=cam.project(laneX(game.position),0,kartZ);
+    car(center.x,center.y,center.scale*1.39f);
     if(reveal) effects();
 }
+
 void App::effects() {
     bool win=game.correct();
-    float a=game.reveal-.38f;
-    if(a<0) return;
-    int count=options.eco?26:78;
-    float x=800+(game.lane-1)*464.f;
+    float a=game.reveal-(win?.63f:.56f);
+    if(a<0 || game.picked<0) return;
+    Camera cam(game);
     ImU32 palette[]={rgb(0xffda16),rgb(0x5afaff),rgb(0xff5092),rgb(0x57ff89),white};
-    for(int i=0;i<count;i++) {
-        float p=a-(i%10)*.014f;
+    for(int i=0;i<72;++i) {
+        float p=a-(i%10)*.012f;
         if(p<0) continue;
         float theta=i*2.4f;
-        float speed=215+(i*63)%410;
-        float px=x+(i%2?1:-1)*(win?110:76)+p*speed*std::sin(theta)*(win?1.75f:1.f);
-        float py=(win?657:557)-p*(speed*std::cos(theta)+(win?590:190))+p*p*(win?570:895);
-        if(py>930) continue;
+        float speed=1+(i*63)%410*.007f;
+        float x=laneX(game.lane)+(i%2?1:-1)*(win?1.44f:.83f)+p*speed*std::sin(theta);
+        float y=(win?1.4f:.96f)+p*(speed*std::cos(theta)+(win?4:1.5f))-p*p*(win?5.7f:8.8f);
+        float z=(win?8.3f:5.25f)-p*(win?3.6f:.9f)+p*std::cos(theta);
+        if(y<0 || z<1.6f) continue;
+        auto q=cam.project(x,y,z);
         ImU32 col=win?palette[i%5]:(i%2?rgb(0xffb106):rgb(0xffefaa));
-        line(px,py,px+std::sin(theta+8*p)*14,py+std::cos(theta+8*p)*15,col,win?8:5);
+        line(q.x,q.y,q.x+std::sin(theta+8*p)*14,q.y+std::cos(theta+8*p)*15,col,win?7:4);
     }
 }
 void App::hud() {

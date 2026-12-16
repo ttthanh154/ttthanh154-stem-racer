@@ -12,7 +12,7 @@ constexpr ImU32 hues[3]={rgb(0x19eaff),rgb(0xffc636),rgb(0xe668ff)};
 constexpr const char* letters[]={"A","B","C"};
 using V=ImVec2;
 enum class Panel { None, Pause, Editor, Result };
-enum class Action { None, CloseEditor, Reset, Sample, Delete, Load };
+enum class Action { None, CloseEditor, Reset, Sample, Delete, Jump };
 enum class Icon { Next, Pause, Volume, Mute, File, Left, Right, Enter, Full, X, Check, Plus, Bin, Up, Down, Arrow, Restart };
 struct App {
     SDL_Window* win=nullptr;
@@ -21,13 +21,13 @@ struct App {
     SDL_Texture* tex(const string&);
     fs::path assets,home;
     bool running=true, hovered=false, clicked=false, minimized=false;
-    bool dialog=false,active=true, testing=false;
+    bool active=true, testing=false;
     Options options;
     Race game;
-    Deck deck, draft, imported;
+    Deck deck, draft;
     Panel panel=Panel::None, previous=Panel::None;
     Action confirm=Action::None;
-    int edit=0,first=0;
+    int edit=0,jumpPage=0;
     string message,warning;
     float toast=0, arrival=1;
     Audio audio;
@@ -64,6 +64,7 @@ struct App {
     void reset();
     void togglePause();
     void sound(Sound s);
+    static constexpr int movieRate=60;
     int movieFrame=-1;
     std::vector<float> mix;
     void road();
@@ -74,8 +75,8 @@ struct App {
     void closeEditor();
     void act(Action);
     bool validate();
-    void loadDraft(const fs::path&);
-    void files(bool);
+    void questionPicker();
+    void cutPanel(float,float,float,float,float,ImU32,ImU32,ImU32);
     void notify(string msg){message=std::move(msg);toast=3.8f;}
     void frame(const char* capture=nullptr);
     int runTests(const fs::path&);
