@@ -1,0 +1,68 @@
+STEM RACER  •  PY TALENTS
+Đường đua trí tuệ cho một người chơi
+
+MỞ TRÒ CHƠI
+Trò chơi chạy ngoại tuyến, không cần webcam.
+
+• Windows 10/11 x64 — mở setup.exe để cài cho tài khoản hiện tại.
+  Mở STEM Racer từ Start Menu. Gỡ cài đặt trong Settings > Apps.
+  Bộ câu hỏi và thiết lập cá nhân vẫn được giữ khi gỡ ứng dụng.
+  Thư mục cài mặc định là %LOCALAPPDATA%\Programs\PY Talents\STEM Racer.
+  Bản Windows chưa có chữ ký số.
+• Nếu dùng bản Windows ZIP, giải nén toàn bộ rồi mở STEM-Racer.exe.
+• Linux x86-64 với glibc từ 2.34, ví dụ Ubuntu 22.04 trở lên — chạy
+  ./STEM-Racer trong thư mục đã giải nén. Nếu quyền chạy bị mất,
+  dùng chmod +x STEM-Racer rồi mở lại.
+
+Với các bản giải nén, giữ thư mục assets và thư viện SDL3 cạnh chương trình.
+
+CHỌN LÀN
+Nhấn Bắt đầu dưới đồng hồ hoặc phím cách để tính giờ cho câu đầu tiên.
+Bạn cũng có thể chọn luôn đáp án ở màn chờ. Từ câu thứ hai, đồng hồ
+tự chạy. Mỗi lần nhấn chốt một đáp án, không cần nhấn Enter.
+
+    A  hoặc mũi tên trái    Chọn cổng A
+    W  hoặc mũi tên lên     Chọn cổng B
+    D  hoặc mũi tên phải    Chọn cổng C
+
+Cũng có thể bấm chuột vào cổng hoặc phím mũi tên trên màn hình.
+Mỗi câu đúng cộng 100 điểm. Mỗi câu sai hoặc hết giờ mất một trong
+ba lượt. Trò chơi kết thúc khi hết câu hoặc hết lượt.
+
+    Esc hoặc phím cách     Tạm dừng, mở cài đặt hoặc tiếp tục
+    F11                    Bật hoặc tắt toàn màn hình
+    Biểu tượng loa         Bật hoặc tắt hiệu ứng âm thanh
+    Enter                  Chơi lại ở màn kết quả
+
+Trong mục tạm dừng, bạn có thể giới hạn ở 30 FPS để giảm tải máy.
+Việc trộn câu và thời gian 10, 15, 30 hoặc 60 giây áp dụng từ lượt
+chơi mới. Chọn Chơi lại để dùng ngay các thiết lập mới.
+
+TỰ SOẠN NỘI DUNG
+1. Mở Bộ câu hỏi. Chọn một câu để sửa hoặc nhấn Tạo bộ mới.
+2. Nhập câu hỏi và ba phương án. Bấm chữ A, B hoặc C cạnh đáp án đúng.
+   Dấu tích xanh cho biết đáp án đã chọn.
+3. Nhấn Thêm câu để tiếp tục. Mỗi bộ có 1–200 câu. Nội dung câu hỏi tối
+   đa 120 ký tự, mỗi đáp án tối đa 40 ký tự, không trùng nhau.
+4. Nhấn Lưu và chơi để lưu bộ hiện tại trên máy và bắt đầu lại từ đầu.
+
+Trước khi thay một bộ đã lưu, chọn Xuất JSON để giữ bản riêng của bộ cũ.
+Trên máy khác, dùng Nhập JSON hoặc kéo tệp vào cửa sổ. Sau khi kiểm tra,
+chọn Lưu và chơi. Chọn Bộ mẫu để lấy lại 10 câu STEM đi kèm.
+
+Tệp assets/stem.json là mẫu UTF-8 có thể dùng để soạn bộ mới. Ví dụ
+
+[
+  {
+    "question": "Một byte gồm bao nhiêu bit?",
+    "answers": ["8 bit", "16 bit", "32 bit"],
+    "correct": "A"
+  }
+]
+
+Dữ liệu nằm trong thư mục người dùng do SDL_GetPrefPath cấp.
+Trên Windows thường là %APPDATA%\PY Talents\STEM Racer\
+Trên Linux thường là ~/.local/share/PY Talents/STEM Racer/
+Câu hỏi lưu trong questions.json, thiết lập lưu trong options.json.
+Chương trình không gửi dữ liệu đi. Khi trình chọn tệp của Linux không
+khả dụng, có thể kéo thả tệp để nhập và sao chép questions.json để xuất.

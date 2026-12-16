@@ -1,0 +1,49 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+using std::string;
+namespace fs = std::filesystem;
+
+struct Question {
+    string text;
+    std::array<string,3> answers{};
+    int key = 0;
+    bool operator==(const Question&) const = default;
+};
+using Deck = std::vector<Question>;
+constexpr int maxQuestions = 200;
+struct Options {
+    int seconds = 15;
+    bool audio = true, eco = false, shuffle = false;
+};
+
+namespace storage {
+    string error(const Question&);
+    Deck load(const fs::path&);
+    void write(const fs::path&, const Deck&);
+    void write(const fs::path&, Options);
+    Options settings(const fs::path&);
+    string utf8(const fs::path&);
+}
+
+enum class Stage { Ready, Running, Reveal, Finish };
+struct Race {
+    Deck order;
+    int current=0, score=0, lives=3, lane=1, picked=-1;
+    float remaining=15, reveal=0, time=0;
+    float position=1, velocity=0;
+    Stage stage=Stage::Ready;
+    int seconds=15;
+    void start(const Deck& deck, Options opt);
+    const Question& question() const { return order.at(current); }
+    bool accepting() const { return stage==Stage::Ready || stage==Stage::Running; }
+    bool correct() const { return picked==question().key; }
+    bool submit(int target);
+    void advance();
+    void tick(float dt);
+};

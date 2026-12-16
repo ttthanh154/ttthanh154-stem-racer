@@ -1,0 +1,69 @@
+# STEM Racer
+
+Trò chơi đua xe trả lời câu hỏi tiếng Việt cho Windows và Linux x64. Game dùng C++20, SDL3 và Dear ImGui. Xem [hướng dẫn chơi và soạn câu hỏi](HUONG-DAN.txt).
+
+![Màn đua STEM Racer với ba cổng trả lời](docs/STEM-Racer.png)
+
+## Cài và chơi
+
+Tải [bản phát hành mới nhất](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/latest) hoặc chọn tệp theo hệ điều hành.
+
+| Nền tảng | Tệp | Cách mở |
+| --- | --- | --- |
+| Windows 10/11 x64 | [**setup.exe**](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/latest/download/setup.exe) | Chạy bộ cài, sau đó mở **STEM Racer** trong Start Menu. |
+| Windows x64, bản di động | [STEM-Racer-Windows-x64.zip](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/latest/download/STEM-Racer-Windows-x64.zip) | Giải nén toàn bộ rồi chạy `STEM-Racer.exe`. |
+| Linux x86-64, glibc 2.34 trở lên | [STEM-Racer-Linux-x64.tar.gz](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/latest/download/STEM-Racer-Linux-x64.tar.gz) | Giải nén rồi chạy `./STEM-Racer` trong thư mục trò chơi. |
+
+Bộ cài Windows dành cho tài khoản hiện tại, chưa được ký số. Có thể so sánh mã SHA-256 trong `SHA256SUMS.txt` với kết quả của `Get-FileHash .\setup.exe -Algorithm SHA256` trong PowerShell. Khi gỡ ứng dụng, câu hỏi và thiết lập cá nhân vẫn được giữ.
+
+Nhấn **A / ←** để rẽ trái, **W / ↑** để đi thẳng, **D / →** để rẽ phải. Mỗi lần nhấn chốt một đáp án. Mở **Bộ câu hỏi** để soạn, nhập hoặc xuất JSON. Game có sẵn [10 câu STEM mẫu](assets/stem.json) và chạy ngoại tuyến.
+
+## Biên dịch
+
+Thư viện SDL3 x64 và các phụ thuộc C++ đi kèm trong `vendor`. Có thể biên dịch mà không cần kết nối mạng. Dùng GNU Make trên Linux với GCC 13 trở lên.
+
+```sh
+make -j4
+make test
+./build/linux/STEM-Racer
+```
+
+Bản Linux phát hành được biên dịch với Zig 0.14.1 làm trình điều khiển Clang để dùng được trên glibc 2.34 trở lên.
+
+```sh
+make -j4 PLATFORM=portable CXX="zig c++ -target x86_64-linux-gnu.2.34 -mcpu=baseline" LINKFLAGS="-s -Wl,--gc-sections"
+SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy build/portable/STEM-Racer --self-test
+```
+
+Để tạo bản Windows, thêm thư mục `bin` của LLVM-MinGW UCRT vào PATH và chạy lệnh sau. Bản phát hành dùng LLVM-MinGW 20251216. Bật chế độ mặc định hỗ trợ UTF-8 trong bộ công cụ.
+
+```sh
+make -j4 PLATFORM=windows
+```
+
+Tệp chạy Windows nằm tại `build/windows/STEM-Racer.exe`. Chép cả SDL3.dll và assets khi di chuyển.
+
+## Đóng gói
+
+Bộ cài dùng NSIS 3.11 trở lên trên Linux với hỗ trợ `amd64-unicode`. Đặt `makensis` trong PATH. Sau khi biên dịch bản Windows, chạy `bash scripts/installer.sh` để tạo riêng `release/setup.exe`.
+
+Khi đã có cả `build/portable` và `build/windows`, chạy `bash scripts/package.sh --installer` để tạo bộ cài, các gói di động, mã nguồn và tệp SHA-256 trong `release`. Bỏ `--installer` nếu chỉ cần các gói nén.
+
+## Kiểm tra
+
+Tham số `--self-test` mở cửa sổ ẩn, dùng thư mục tạm và kiểm tra luồng chơi, nhập văn bản, lưu, tải tệp và âm thanh. Có thể thêm tên thư mục để lưu ảnh BMP. Đặt `STEM_TEST_GPU=1` để SDL chọn trình kết xuất thay cho chế độ phần mềm. Chạy `bash scripts/demo.sh` để xuất clip 30 hình/giây bằng FFmpeg. Cần khoảng 3,6 GB trống cho khung hình trung gian.
+
+## Kết cấu
+
+- `race.cpp` quản lý thời gian, khóa phím lặp, tính điểm và chuyển câu.
+- `storage.cpp` kiểm tra JSON và ghi qua tệp tạm. `editor.cpp` tách bản nháp và dữ liệu đã lưu.
+- `track.cpp` chiếu vạch đường, cổng và hạt hiệu ứng theo độ sâu. Thân xe và phong cảnh là ảnh kết xuất sẵn. Cánh gió dùng hình học 3D, phép quay quanh trục Y và phép chiếu phối cảnh trong `wing.cpp`. Cờ và vải áo dùng lưới có điểm neo, sóng gió và ánh sáng theo đỉnh trong `fabric.h`, `fabric.cpp` và `track.cpp`.
+- `devices.cpp` tổng hợp tín hiệu stereo khi có sự kiện. Không có tiến trình web, phần nhận diện webcam hay dịch vụ nền.
+- `main.cpp` giới hạn 60 FPS hoặc 30 FPS, giảm tần suất vẽ khi mở menu và ngừng vẽ khi thu nhỏ hoặc mất tiêu điểm. Trình biên tập dùng chung bộ đệm hình ảnh. Kết quả thực tế phụ thuộc phần cứng và trình điều khiển.
+- Hình ảnh đã biên dịch sẵn trong `assets/art`. Để thay đổi đồ họa vector, có thể chạy lại `scripts/art.cjs` với Node.js và `@resvg/resvg-js` 2.6.2. Biểu trưng trong `scripts/brand.svg` được vẽ lại theo mẫu PY Talents. Phiên bản gọn trên áo dùng chữ PY. Logo ở đuôi xe có nhiều độ phân giải để hạn chế răng cưa.
+
+## Thành phần đi kèm
+
+- [SDL3](https://github.com/libsdl-org/SDL/releases/tag/release-3.2.30) cấp tiêu đề và thư viện Windows. Thư viện Linux được lấy từ [ppy.SDL3-CS 2025.1205.0](https://www.nuget.org/packages/ppy.SDL3-CS/2025.1205.0).
+- [Dear ImGui 1.92.5](https://github.com/ocornut/imgui/releases/tag/v1.92.5), [nlohmann/json 3.12.0](https://github.com/nlohmann/json), [stb_image](https://github.com/nothings/stb).
+- Nunito và Exo 2 từ Google Fonts, SIL OFL. Giấy phép thành phần trong `assets/licenses`.

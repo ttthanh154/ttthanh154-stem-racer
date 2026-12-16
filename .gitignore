@@ -1,0 +1,5 @@
+build/
+release/
+scratch/
+generated_images/
+*.log

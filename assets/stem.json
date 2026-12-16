@@ -1,0 +1,12 @@
+[
+  {"question":"Hành tinh nào được gọi là Hành tinh Đỏ?","answers":["Sao Kim","Sao Hỏa","Sao Mộc"],"correct":"B"},
+  {"question":"Một byte gồm bao nhiêu bit?","answers":["8 bit","16 bit","32 bit"],"correct":"A"},
+  {"question":"Bộ phận nào giúp robot đo khoảng cách?","answers":["Đèn LED","Bánh xe","Cảm biến siêu âm"],"correct":"C"},
+  {"question":"Số tiếp theo trong dãy 2, 4, 8, 16, … là bao nhiêu?","answers":["20","32","24"],"correct":"B"},
+  {"question":"Tấm pin mặt trời biến ánh sáng thành dạng năng lượng nào?","answers":["Điện năng","Cơ năng","Âm thanh"],"correct":"A"},
+  {"question":"Để thực hiện một lệnh 10 lần, ta nên dùng gì?","answers":["Biến số","Điều kiện","Vòng lặp"],"correct":"C"},
+  {"question":"Vật liệu nào dẫn điện tốt nhất trong ba vật liệu sau?","answers":["Cao su","Đồng","Thủy tinh"],"correct":"B"},
+  {"question":"Tổng ba góc trong một tam giác phẳng là bao nhiêu?","answers":["180°","90°","360°"],"correct":"A"},
+  {"question":"Khí nào được cây xanh hấp thụ khi quang hợp?","answers":["Oxi","Hiđrô","Cacbon đioxit"],"correct":"C"},
+  {"question":"Robot đi được 12 mét trong 4 giây. Tốc độ trung bình là bao nhiêu?","answers":["4 m/s","3 m/s","6 m/s"],"correct":"B"}
+]
