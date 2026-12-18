@@ -1,26 +1,32 @@
-XE ĐUA “THÔNG THÁI” 1.4.1  •  PY TALENTS
+XE ĐUA “THÔNG THÁI” 1.5.1  •  PY TALENTS
 Đường đua trí tuệ cho một người chơi
 
 MỞ TRÒ CHƠI
-Trò chơi chạy ngoại tuyến, không cần webcam.
+Hai phiên bản chạy ngoại tuyến, có thể cài cùng máy. Trong Start > PY Talents,
+chọn Xe đua “Thông thái” (Bàn phím) hoặc Xe đua “Thông thái” (Cử chỉ).
 
-• Windows 10/11 x64 — mở setup.exe để cài cho tài khoản hiện tại.
-  Mở Xe đua “Thông thái” trong Start > PY Talents. Gỡ cài đặt trong Settings > Apps.
-  Bộ câu hỏi và thiết lập cá nhân vẫn được giữ khi gỡ ứng dụng.
-  Thư mục cài mặc định là %LOCALAPPDATA%\Programs\PY Talents\STEM Racer.
-  Khi nâng cấp, game giữ bộ đề và cài đặt cũ.
-  Bản Windows chưa có chữ ký số.
+• setup-ban-phim.exe dùng A, W, D hoặc ←, ↑, → và không cần camera.
+• setup-cu-chi.exe cần webcam tích hợp, camera USB hoặc camera ảo.
+  Hình ảnh được xử lý trên máy. Trò chơi không lưu video.
+
+Cả hai bản dùng chung bộ đề và cài đặt theo tài khoản máy tính. Nếu bạn vừa
+đổi đề ở một bản, hãy mở lại bản kia để đọc bộ đề mới.
+
+• Windows 10/11 x64 — mở bộ cài tương ứng. Gỡ riêng từng bản trong Settings
+  > Apps. Gỡ cài đặt vẫn giữ bộ đề và thiết lập. Bộ cài chưa có chữ ký số.
 • Nếu dùng bản Windows ZIP, giải nén toàn bộ rồi mở Xe-dua-Thong-thai.exe.
 • Linux x86-64 với glibc từ 2.34, ví dụ Ubuntu 22.04 trở lên — chạy
   ./Xe-dua-Thong-thai trong thư mục đã giải nén. Nếu quyền chạy bị mất,
   dùng chmod +x Xe-dua-Thong-thai rồi mở lại.
 
-Với các bản giải nén, giữ thư mục assets và thư viện SDL3 cạnh chương trình.
+Nếu bản Cử chỉ báo thiếu Visual C++ x64, dùng liên kết ở cuối bộ cài
+hoặc tải từ https://aka.ms/vs/17/release/vc_redist.x64.exe.
+Với các bản giải nén, giữ nguyên các tệp và thư mục đi kèm.
 
 MENU CHÍNH
 Dùng chuột hoặc phím ↑ và ↓ để chọn, nhấn Enter để xác nhận.
 
-    Chơi ngay      Đưa xe vào vạch xuất phát.
+    Chơi ngay      Vào đường đua hoặc thử camera ở bản Cử chỉ.
     Bộ câu hỏi     Soạn câu hỏi, chọn đáp án đúng và lưu trên máy.
     Cài đặt        Số câu, thời gian, trộn câu, âm thanh và toàn màn hình.
     Thoát          Đóng trò chơi.
@@ -39,19 +45,37 @@ SỐ CÂU MỖI LƯỢT
 • Bạn cũng có thể chọn số câu trong Bộ câu hỏi trước khi nhấn Lưu
   và chơi. Lưu hoặc xuất tệp luôn giữ toàn bộ câu hỏi.
 
-XUẤT PHÁT
-Sau nhịp 3 – 2 – 1, đèn chuyển xanh và xe tăng tốc. Đợi câu hỏi
-xuất hiện để chọn làn. Thời gian đếm ngược không tính vào giờ làm bài.
-Bạn có thể nhấn Esc để tạm dừng ngay cả lúc đếm ngược.
+BẢN BÀN PHÍM
+Sau khi đếm ngược, bấm một lần để chốt đáp án.
+    A hoặc ←       Cổng A bên trái
+    W hoặc ↑       Cổng B ở giữa
+    D hoặc →       Cổng C bên phải
+Bạn cũng có thể bấm chuột vào cổng hoặc nút mũi tên trên màn hình.
 
-CHỌN LÀN
-Mỗi lần nhấn chốt một đáp án, không cần nhấn Enter.
+BẢN CỬ CHỈ
+THỬ CAMERA VÀ XUẤT PHÁT
+• Đứng một mình, nhìn thẳng vào camera. Lùi lại để camera thấy đầu, vai,
+  khuỷu tay và cổ tay khi dang ngang hoặc giơ lên. Không cần thấy bàn chân.
+• Nếu có nhiều camera, bấm Đổi camera để chuyển sang thiết bị kế tiếp.
+  Thử đưa tay trái ngang vai. Nếu cổng C sáng, bấm Đảo trái / phải.
+• Giơ cả hai tay cao trong 1 giây hoặc bấm Bắt đầu. Hạ hai tay trong lúc
+  đếm 3 – 2 – 1. Đồng hồ làm bài bắt đầu khi xuất hiện câu hỏi.
 
-    A  hoặc mũi tên trái    Chọn cổng A
-    W  hoặc mũi tên lên     Chọn cổng B
-    D  hoặc mũi tên phải    Chọn cổng C
+CHỌN LÀN BẰNG TAY
+    A  Trái    Dang tay trái ngang vai, hạ tay phải.
+    B  Giữa    Giơ cả hai tay lên trên đầu.
+    C  Phải    Dang tay phải ngang vai, hạ tay trái.
 
-Cũng có thể bấm chuột vào cổng hoặc phím mũi tên trên màn hình.
+Giữ tư thế 0,5 giây cho tới khi vòng sáng quanh biểu tượng tay đầy.
+Hạ hai tay sau mỗi lần chọn, kể cả khi câu sau có cùng đáp án.
+Bàn phím và chuột chỉ dùng cho các nút điều khiển và menu.
+
+Bấm khung camera góc dưới trái để ẩn, bấm Hiện để mở lại. Khi ẩn hình,
+trò chơi vẫn nhận cử chỉ. Game ghi nhớ thiết lập này cho lần mở sau.
+Nếu mất kết nối, cắm lại camera và bấm Thử lại. Camera đóng khi tạm dừng.
+Khi tiếp tục, giơ cả hai tay trong 1 giây hoặc bấm Tiếp tục ở màn camera.
+
+TÍNH ĐIỂM VÀ TẠM DỪNG  •  CẢ HAI BẢN
 Mỗi câu đúng cộng 100 điểm. Mỗi câu sai hoặc hết giờ mất một trong
 ba lượt. Trò chơi kết thúc khi hết câu hoặc hết lượt.
 

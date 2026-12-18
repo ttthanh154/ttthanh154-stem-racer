@@ -1,4 +1,7 @@
 #include "app.h"
+#ifndef RACER_KEYS
+#define STBI_ONLY_JPEG
+#endif
 #define STBI_ONLY_PNG
 #define STBI_NO_STDIO
 #define STB_IMAGE_IMPLEMENTATION

@@ -156,13 +156,7 @@ void App::menu() {
     questionOptions(*this);
     text("Thay đổi áp dụng khi chơi lại hoặc bắt đầu lượt mới.",800,437,24,rgb(0xb9d4ff),.5f,false);
     line(457,467,1143,467,rgb(0x2a4476),1.5f);
-    for(int i=0;i<3;i++) {
-        float x=600+i*240;
-        text(string("Cổng ")+letters[i],x-103,508,25,hues[i]);
-        for(int j:{-1,1}) rect(x+j*27-22,487,44,42,rgb(0x0a1635),8,hues[i],1.5f);
-        text(i==0?"A":i==1?"W":"D",x-27,508,26);
-        icon(i==0?Icon::Left:i==1?Icon::Up:Icon::Right,x+27,508,23);
-    }
+    pauseHints();
     text("Đúng được 100 điểm. Sai hoặc hết giờ mất 1 lượt.",800,555,24,rgb(0xb9d4ff),.5f,false);
     if(button("Bộ câu hỏi",457,587,216,60,false,Icon::File)) openEditor();
     if(button("Chơi lại",692,587,216,60,false,Icon::Restart)) reset();

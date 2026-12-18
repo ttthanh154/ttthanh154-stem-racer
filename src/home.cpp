@@ -95,7 +95,7 @@ void App::activateChoice(int index) {
 }
 void App::goHome() {
     // No race remains active after leaving the pause or results panel.
-    if(panel==Panel::Pause || panel==Panel::Result) {
+    if(panel==Panel::Pause || panel==Panel::Result || panel==Panel::Camera) {
         game.start(deck,options);
         homeChoice=0;
         choiceGlow={1,0,0,0};

@@ -43,8 +43,8 @@ void App::world() {
         if(q.x+3*q.scale < -ox/scale || q.x-3*q.scale > 1600+ox/scale) continue;
         auto l=cam.project(base-laneWidth/2,0,z),r=cam.project(base+laneWidth/2,0,z);
         bool chosen=reveal && game.picked==i, target=reveal && game.question().key==i;
-        bool focus=panel==Panel::None && !reveal && hit(l.x,q.y-3.58f*q.scale,r.x-l.x,3.94f*q.scale);
-        if(focus && clicked) {answer(i);clicked=false;}
+        bool focus=panel==Panel::None && !reveal &&
+                   gateFocus(i,l.x,q.y-3.58f*q.scale,r.x-l.x,3.94f*q.scale);
         auto ink=target && rt>.47f?rgb(0x45ffaf):hues[i];
         float a=alpha;
         float w=r.x-l.x;
@@ -79,6 +79,19 @@ void App::world() {
             float k=std::clamp(w/352.f,.75f,1.27f);
             text(letters[i],letter.x,letter.y,62*k,fade(white,label),.5f,true,true);
             fit(game.question().answers[i],answerPos.x,answerPos.y,w*.82f,w*.217f,43*k,3,fade(white,label));
+#ifndef RACER_KEYS
+            if(!reveal) {
+                auto cue=cam.project(base,1.03f,z);
+                const float radius=std::clamp(.092f*w,24.f,36.f);
+                circle(cue.x,cue.y,radius,fade(rgb(0x061639),label*.91f),fade(ink,label),2);
+                armIcon(i,cue.x,cue.y,radius*1.45f,fade(focus?ink:white,label));
+                if(focus && motion.hold.progress>0) {
+                    dl->PathArcTo(pos(cue.x,cue.y),(radius+5)*scale,-1.57f,
+                                  -1.57f+6.283f*motion.hold.progress,36);
+                    dl->PathStroke(white,0,5*scale);
+                }
+            }
+#endif
         }
         if(reveal && !success && rt>.38f && (chosen || target)) {
             auto badge=cam.project(base,.79f,z);
@@ -173,17 +186,9 @@ void App::hud() {
     line(1407,82,1414,68,tick,4);
     circle(1407,82,3,tick);
     text(std::to_string(int(std::ceil(game.remaining)))+"s",1491,77,62,tick,.5f,true,true);
-    if(game.stage==Stage::Ready) {
-        bool over=controls && hit(1354,28,215,117);
-        rect(1375,106,172,32,over?rgb(0xffef98):gold,13);
-        icon(Icon::Next,1409,122,17,rgb(0x122952));
-        text("Bắt đầu",1473,121,26,rgb(0x122952));
-        if(over && clicked) {game.stage=Stage::Running;sound(Sound::Go);}
-    } else {
-        rect(1373,112,176,16,rgb(0x3d5d91),8);
-        rect(1373,112,176*(game.remaining/game.seconds),16,low?rgb(0xff4767):gold,8);
-        line(1381,115,1374+std::max(7.f,166*(game.remaining/game.seconds)),115,rgb(0xfffac0,185),2);
-    }
+    rect(1373,112,176,16,rgb(0x3d5d91),8);
+    rect(1373,112,176*(game.remaining/game.seconds),16,low?rgb(0xff4767):gold,8);
+    line(1381,115,1374+std::max(7.f,166*(game.remaining/game.seconds)),115,rgb(0xfffac0,185),2);
     if(roundButton(options.audio?Icon::Volume:Icon::Mute,1450,197)) {
         options.audio=!options.audio;
         if(!options.audio) audio.close(); else sound(Sound::Select);
@@ -192,19 +197,7 @@ void App::hud() {
     if(roundButton(Icon::Pause,1533,197)) togglePause();
 
     float dy=game.stage==Stage::Reveal ? (148+oy/scale)*smooth(game.reveal*5)*(1-smooth((game.reveal-2.21f)*2.3f)) : 0;
-    plate(33,766+dy,371,103);
-    Icon arrows[]={Icon::Left,Icon::Up,Icon::Right};
-    for(int i=0;i<3;++i) {
-        float x=53+i*57;
-        bool hover=controls && game.accepting() && hit(x,782+dy,51,70);
-        rect(x,793+dy,49,51,rgb(0x2589eb),11);
-        rect(x,790+dy,49,49,hover?gold:rgb(0xf4fcff),10,hues[i],2);
-        icon(arrows[i],x+24.5f,815+dy,32,rgb(0x053485));
-        if(hover && clicked) answer(i);
-    }
-    line(237,785+dy,237,850+dy,rgb(0x477dc2),2);
-    text("Chọn làn",317,800+dy,28);
-    text("A  W  D",317,834+dy,31,gold);
+    if(controls) drawInput(dy);
     bool focus=controls && hit(1240,792+dy,245,74);
     plate(1240,792+dy,245,74,focus);
     icon(Icon::File,1278,828+dy,32,cyan);

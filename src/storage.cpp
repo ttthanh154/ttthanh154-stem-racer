@@ -144,7 +144,8 @@ void write(const fs::path& path,const Deck& deck) {
     save(path,data);
 }
 void write(const fs::path& path,Options o) {
-    save(path,{{"seconds",o.seconds},{"audio",o.audio},{"shuffle",o.shuffle},{"count",o.count}});
+    save(path,{{"seconds",o.seconds},{"audio",o.audio},{"shuffle",o.shuffle},{"count",o.count},
+               {"showCamera",o.showCamera},{"reverseCamera",o.reverseCamera},{"camera",o.camera}});
 }
 Options settings(const fs::path& path) {
     try {
@@ -155,6 +156,9 @@ Options settings(const fs::path& path) {
         auto n=data.find("count");
         if(n!=data.end() && n->is_number_integer() && *n>0 && *n<=maxQuestions)
             o.count=n->get<int>();
+        if(data["showCamera"].is_boolean()) o.showCamera=data["showCamera"];
+        if(data["reverseCamera"].is_boolean()) o.reverseCamera=data["reverseCamera"];
+        if(data["camera"].is_string()) o.camera=data["camera"].get<string>();
         return o;
     } catch(...) { return {}; }
 }

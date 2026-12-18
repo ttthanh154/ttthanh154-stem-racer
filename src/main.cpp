@@ -10,7 +10,7 @@ static fs::path utf8path(const char* p){ return fs::path(reinterpret_cast<const 
 
 void App::init(bool headless) {
     testing=headless;
-    SDL_SetAppMetadata(GAME_TITLE,GAME_VERSION,"vn.pytalents.stemracer");
+    SDL_SetAppMetadata(GAME_TITLE,GAME_VERSION,GAME_ID);
     if(!SDL_Init(SDL_INIT_VIDEO)) throw std::runtime_error(SDL_GetError());
     assets=utf8path(SDL_GetBasePath())/"assets";
     if(!testing) {
@@ -63,6 +63,7 @@ void App::init(bool headless) {
     }
 }
 void App::shutdown() {
+    stopInput();
     audio.close();
     for(auto& [key,t]:textures) SDL_DestroyTexture(t);
     ImGui_ImplSDLRenderer3_Shutdown();
@@ -81,21 +82,23 @@ void App::reset() {
     game.start(deck,options);
     game.grid();
     arrival=0;
-    panel=Panel::None;
+    resetInput();
     previous=Panel::None;
     confirm=Action::None;
     toast=0;
-    sound(Sound::Count);
 }
 void App::togglePause() {
     if(panel==Panel::Pause) panel=Panel::None;
-    else if(panel==Panel::None) panel=Panel::Pause;
+    else if(panel==Panel::None) {
+        panel=Panel::Pause;
+    }
 }
 void App::answer(int target) {
     if(panel==Panel::None && game.submit(target)) sound(game.correct()?Sound::Right:Sound::Wrong);
 }
 void App::event(SDL_Event& e) {
     ImGui_ImplSDL3_ProcessEvent(&e);
+    inputEvent(e);
     switch(e.type) {
         case SDL_EVENT_USER: fileEvent(e);break;
         case SDL_EVENT_QUIT:
@@ -104,10 +107,15 @@ void App::event(SDL_Event& e) {
             if(panel==Panel::Editor && (draft!=deck || draftCount!=options.count)) closeEditor();
             else running=false;
             break;
-        case SDL_EVENT_WINDOW_MINIMIZED: minimized=true;break;
+        case SDL_EVENT_WINDOW_MINIMIZED:
+            minimized=true;
+            if(panel==Panel::None) panel=Panel::Pause;
+            stopInput();
+            break;
         case SDL_EVENT_WINDOW_RESTORED: minimized=false;break;
         case SDL_EVENT_WINDOW_FOCUS_LOST:
             active=false;
+            stopInput();
             if(panel==Panel::Victory && audio.stream) SDL_PauseAudioStreamDevice(audio.stream);
             if(!testing && panel==Panel::None && game.stage!=Stage::Ready) panel=Panel::Pause;
             break;
@@ -133,7 +141,8 @@ void App::event(SDL_Event& e) {
             if(key==SDLK_ESCAPE) {
                 if(confirm!=Action::None) confirm=Action::None;
                 else if(panel==Panel::Editor) closeEditor();
-                else if(panel==Panel::Result || panel==Panel::Settings) goHome();
+                else if(panel==Panel::Camera && !newRace) panel=Panel::Pause;
+                else if(panel==Panel::Result || panel==Panel::Settings || panel==Panel::Camera) goHome();
                 else if(panel==Panel::Home) { homeChoice=0; keyboardFocus=true; }
                 else togglePause();
                 break;
@@ -156,23 +165,14 @@ void App::event(SDL_Event& e) {
                 break;
             }
             if(key==SDLK_RETURN && panel==Panel::Result) {reset();break;}
-            if(key==SDLK_SPACE) {
-                if(panel==Panel::None && game.stage==Stage::Ready) {
-                    game.stage=Stage::Running;
-                    sound(Sound::Go);
-                } else togglePause();
-            }
-            if(panel==Panel::None) {
-                if(key==SDLK_LEFT || key==SDLK_A) answer(0);
-                if(key==SDLK_UP || key==SDLK_W) answer(1);
-                if(key==SDLK_RIGHT || key==SDLK_D) answer(2);
-            }
+            if(key==SDLK_SPACE) togglePause();
             break;
         }
     }
 }
 void App::update(float dt) {
     toast=std::max(0.f,toast-dt);
+    if(updateInput()) return;
     if(panel==Panel::Victory) {advanceFinish(dt);return;}
     if(panel==Panel::Home) {
         menuTime+=std::min(dt,.1f);
@@ -208,12 +208,24 @@ void App::draw() {
     Panel original=panel;
     bool awarded=game.earnedFinish() && (panel==Panel::Result ||
                  (panel==Panel::Editor && previous==Panel::Result));
+#ifndef RACER_KEYS
+    if(panel==Panel::Camera) {
+        world();
+        dl->AddRectFilled({0,0},io.DisplaySize,rgb(0x010b29,184));
+        cameraSetup();
+    } else
+#endif
     if(panel==Panel::Victory || awarded) victory();
     else if(inShowroom()) mainMenu();
     else {
         world();
         if(game.stage!=Stage::Countdown) hud();
-        if(game.stage==Stage::Countdown) startLights();
+        if(game.stage==Stage::Countdown) {
+            startLights();
+#ifndef RACER_KEYS
+            if(panel==Panel::None) cameraHud();
+#endif
+        }
     }
     if(panel!=original) clicked=false;
     if(panel==Panel::Settings || panel==Panel::Pause || panel==Panel::Editor ||
@@ -272,7 +284,7 @@ int main(int argc,char** argv) {
             app.frame();
             // Sleep between presentations, never spin. Menus wake on input.
             bool live=app.live();
-            int cap=live?60:30;
+            int cap=live && app.panel!=Panel::Camera?60:30;
             Uint64 target=now+1000000000u/cap;
             Uint64 done=SDL_GetTicksNS();
             if(target>done) SDL_DelayNS(target-done);
@@ -285,6 +297,7 @@ int main(int argc,char** argv) {
         }
         app.shutdown();
     } catch(const std::exception& e) {
+        app.stopInput();
         app.audio.close();
         std::cerr<<e.what()<<std::endl;
         if(!test) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,GAME_TITLE,e.what(),nullptr);

@@ -21,6 +21,8 @@ struct Options {
     int seconds = 15;
     bool audio = true, shuffle = false;
     int count = 0; // Zero follows the whole deck, even after a larger import.
+    bool showCamera=true, reverseCamera=false;
+    string camera;
 };
 inline int roundSize(int count,int available) {
     return count>0?std::min(count,available):available;

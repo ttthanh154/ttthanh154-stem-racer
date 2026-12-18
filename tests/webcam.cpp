@@ -1,0 +1,196 @@
+// The test executable has its own JPEG decoder, as it does not link the GUI.
+#define STBI_ONLY_JPEG
+#define STBI_NO_STDIO
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+#include "webcam.h"
+#include <cassert>
+#include <cstdio>
+#include <cstdlib>
+#include <deque>
+#include <vector>
+
+namespace fake {
+// Two synthetic 8x8 blocks, red on the left and blue on the right.
+// The first stream has optimized Huffman tables and the second is an
+// abbreviated UVC stream that relies on the defaults in JPEG Annex K.
+unsigned char jpeg[] = {
+    0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46,0x00,0x01,0x01,0x00,0x00,0x01,
+    0x00,0x01,0x00,0x00,0xff,0xdb,0x00,0x43,0x00,0x03,0x02,0x02,0x02,0x02,0x02,0x03,
+    0x02,0x02,0x02,0x03,0x03,0x03,0x03,0x04,0x06,0x04,0x04,0x04,0x04,0x04,0x08,0x06,
+    0x06,0x05,0x06,0x09,0x08,0x0a,0x0a,0x09,0x08,0x09,0x09,0x0a,0x0c,0x0f,0x0c,0x0a,
+    0x0b,0x0e,0x0b,0x09,0x09,0x0d,0x11,0x0d,0x0e,0x0f,0x10,0x10,0x11,0x10,0x0a,0x0c,
+    0x12,0x13,0x12,0x10,0x13,0x0f,0x10,0x10,0x10,0xff,0xdb,0x00,0x43,0x01,0x03,0x03,
+    0x03,0x04,0x03,0x04,0x08,0x04,0x04,0x08,0x10,0x0b,0x09,0x0b,0x10,0x10,0x10,0x10,
+    0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,
+    0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,
+    0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0xff,0xc0,
+    0x00,0x11,0x08,0x00,0x08,0x00,0x10,0x03,0x01,0x11,0x00,0x02,0x11,0x01,0x03,0x11,
+    0x01,0xff,0xc4,0x00,0x15,0x00,0x01,0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+    0x00,0x00,0x00,0x00,0x00,0x00,0x07,0x08,0xff,0xc4,0x00,0x14,0x10,0x01,0x00,0x00,
+    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xff,0xc4,
+    0x00,0x15,0x01,0x01,0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+    0x00,0x00,0x00,0x09,0x07,0xff,0xc4,0x00,0x14,0x11,0x01,0x00,0x00,0x00,0x00,0x00,
+    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xff,0xda,0x00,0x0c,0x03,
+    0x01,0x00,0x02,0x11,0x03,0x11,0x00,0x3f,0x00,0x9d,0x10,0xc2,0xa6,0x02,0x38,0xc1,
+    0xd1,0xff,0xd9,
+};
+unsigned char uvc[] = {
+    0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46,0x00,0x01,0x01,0x00,0x00,0x01,
+    0x00,0x01,0x00,0x00,0xff,0xdb,0x00,0x43,0x00,0x03,0x02,0x02,0x02,0x02,0x02,0x03,
+    0x02,0x02,0x02,0x03,0x03,0x03,0x03,0x04,0x06,0x04,0x04,0x04,0x04,0x04,0x08,0x06,
+    0x06,0x05,0x06,0x09,0x08,0x0a,0x0a,0x09,0x08,0x09,0x09,0x0a,0x0c,0x0f,0x0c,0x0a,
+    0x0b,0x0e,0x0b,0x09,0x09,0x0d,0x11,0x0d,0x0e,0x0f,0x10,0x10,0x11,0x10,0x0a,0x0c,
+    0x12,0x13,0x12,0x10,0x13,0x0f,0x10,0x10,0x10,0xff,0xdb,0x00,0x43,0x01,0x03,0x03,
+    0x03,0x04,0x03,0x04,0x08,0x04,0x04,0x08,0x10,0x0b,0x09,0x0b,0x10,0x10,0x10,0x10,
+    0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,
+    0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,
+    0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0xff,0xc0,
+    0x00,0x11,0x08,0x00,0x08,0x00,0x10,0x03,0x01,0x11,0x00,0x02,0x11,0x01,0x03,0x11,
+    0x01,0xff,0xda,0x00,0x0c,0x03,0x01,0x00,0x02,0x11,0x03,0x11,0x00,0x3f,0x00,0xf9,
+    0xd2,0xbf,0x0c,0x3f,0xd5,0x33,0xc0,0xab,0xfd,0xc6,0x3f,0xc7,0x43,0xff,0xd9,
+};
+
+int count=0;
+int opened=0,closed=0,permission=1,acquired=0,released=0;
+bool blockMjpeg=false;
+SDL_Camera* handle=reinterpret_cast<SDL_Camera*>(&opened);
+SDL_CameraSpec chosen{};
+std::vector<SDL_CameraSpec> modes;
+std::deque<SDL_Surface*> queue;
+Uint64 now=1000000;
+}
+using namespace fake;
+
+extern "C" Uint64 __wrap_SDL_GetTicksNS(){return now;}
+extern "C" SDL_CameraID* __wrap_SDL_GetCameras(int* n) {
+    *n=count;
+    auto ids=(SDL_CameraID*)SDL_calloc(count+1,sizeof(SDL_CameraID));
+    for(int i=0;i<count;i++) ids[i]=22+i;
+    return ids;
+}
+extern "C" const char* __wrap_SDL_GetCameraName(SDL_CameraID id) {return id==22?"USB giả lập":nullptr;}
+extern "C" SDL_CameraSpec** __wrap_SDL_GetCameraSupportedFormats(SDL_CameraID,int* n) {
+    *n=int(modes.size());
+    auto out=(SDL_CameraSpec**)SDL_calloc(*n+1,sizeof(SDL_CameraSpec*));
+    for(int i=0;i<*n;i++) out[i]=&modes[i];
+    return out;
+}
+extern "C" SDL_Camera* __wrap_SDL_OpenCamera(SDL_CameraID id,const SDL_CameraSpec* spec) {
+    if(id!=22 && id!=23) return nullptr;
+    chosen=*spec;
+    if(blockMjpeg && chosen.format==SDL_PIXELFORMAT_MJPG) return nullptr;
+    opened++;
+    return handle;
+}
+extern "C" int __wrap_SDL_GetCameraPermissionState(SDL_Camera* camera) {
+    assert(camera==handle);
+    return permission;
+}
+extern "C" void __wrap_SDL_CloseCamera(SDL_Camera* camera) {
+    assert(camera==handle && opened==closed+1);
+    assert(acquired==released);
+    closed++;
+}
+extern "C" SDL_Surface* __wrap_SDL_AcquireCameraFrame(SDL_Camera* camera,Uint64*) {
+    assert(camera==handle);
+    if(queue.empty()) return nullptr;
+    ++acquired;
+    auto f=queue.front(); queue.pop_front(); return f;
+}
+extern "C" void __wrap_SDL_ReleaseCameraFrame(SDL_Camera* camera, SDL_Surface* image) {
+    assert(camera==handle && image);
+    ++released;
+}
+void step(int ms=55){now+=SDL_MS_TO_NS(ms);}
+
+int main(){
+    SDL_SetHint(SDL_HINT_CAMERA_DRIVER,"dummy");
+    assert(SDL_Init(SDL_INIT_EVENTS));
+    assert(!SDL_WasInit(SDL_INIT_CAMERA));
+    std::vector<unsigned char> rgb;
+    int w=7,h=8;
+    {
+        Webcam c;
+        assert(!c.poll(rgb,w,h) && !SDL_WasInit(SDL_INIT_CAMERA));
+        assert(c.list().empty() && !c.error.empty());
+        assert(!c.open(0) && !c.error.empty());
+        count=2;
+        auto choices=c.list(); assert(choices.size()==2 && choices[0].id==22 && choices[1].name=="Camera 2");
+        assert(!opened);
+        assert(!c.open(100) && !c.error.empty());
+        permission=-1;
+        assert(!c.open(0) && c.error.find("từ chối")!=std::string::npos && opened==closed);
+        permission=0;
+        assert(c.open(23) && c.error.empty() && chosen.format==SDL_PIXELFORMAT_RGB24);
+        step(10000); assert(!c.poll(rgb,w,h) && c.error.empty());
+        permission=-1; assert(!c.poll(rgb,w,h) && !c.error.empty() && opened==closed);
+        permission=1;
+        modes={{SDL_PIXELFORMAT_YUY2,SDL_COLORSPACE_BT709_LIMITED,1280,720,5,1},
+               {SDL_PIXELFORMAT_MJPG,SDL_COLORSPACE_JPEG,1280,720,30,1},
+               {SDL_PIXELFORMAT_NV12,SDL_COLORSPACE_BT709_LIMITED,640,480,30,1}};
+        assert(c.open() && chosen.format==SDL_PIXELFORMAT_NV12);
+        modes.pop_back(); // Only slow raw or fast MJPEG.
+        assert(c.open() && chosen.format==SDL_PIXELFORMAT_MJPG);
+        blockMjpeg=true;
+        assert(c.open() && chosen.format==SDL_PIXELFORMAT_YUY2);
+        modes.push_back({SDL_PIXELFORMAT_YUY2,SDL_COLORSPACE_BT709_LIMITED,1280,720,30,1});
+        assert(c.open() && chosen.format==SDL_PIXELFORMAT_YUY2);
+        assert(!c.poll(rgb,w,h) && c.error.empty() && w==7 && h==8);
+        auto packed=SDL_CreateSurface(3,2,SDL_PIXELFORMAT_RGB24);
+        assert(packed && packed->pitch>9);
+        for(int y=0;y<2;++y) for(int i=0;i<9;++i)
+            static_cast<unsigned char*>(packed->pixels)[packed->pitch*y+i]=9*y+i;
+        auto stale=SDL_CreateSurface(64,2,SDL_PIXELFORMAT_RGB24);
+        assert(stale);queue={stale,packed};
+        assert(c.poll(rgb,w,h) && w==3 && h==2 && rgb.size()==18 && released==2);
+        for(int i=0;i<18;++i)assert(rgb[i]==i);
+        queue.push_back(stale);
+        assert(!c.poll(rgb,w,h));
+        step();assert(c.poll(rgb,w,h) && w==64);
+        step();assert(!c.poll(rgb,w,h));
+        SDL_DestroySurface(stale);SDL_DestroySurface(packed);
+        for(auto format:{SDL_PIXELFORMAT_BGRA32,SDL_PIXELFORMAT_YUY2,SDL_PIXELFORMAT_NV12,SDL_PIXELFORMAT_IYUV,SDL_PIXELFORMAT_YV12}){
+            auto raw=SDL_CreateSurface(640,480,format);
+            assert(raw);
+            std::vector<unsigned char> gray(640*480*3,130);
+            assert(SDL_ConvertPixels(640,480,SDL_PIXELFORMAT_RGB24,gray.data(),640*3,format,raw->pixels,raw->pitch));
+            queue.push_back(raw);
+            step();assert(c.poll(rgb,w,h) && w==640 && h==480);
+            for(unsigned char p:rgb)assert(std::abs(int(p)-130)<=3);
+            SDL_DestroySurface(raw);
+            printf("RGB24 conversion OK: %s\n",SDL_GetPixelFormatName(format));
+        }
+        SDL_Surface jpg{};
+        jpg.w=16;jpg.h=8;jpg.format=SDL_PIXELFORMAT_MJPG;
+        auto verifyJpeg=[&](auto& pixels){
+            jpg.pitch=int(sizeof(pixels));jpg.pixels=pixels;
+            queue.push_back(&jpg);
+            step();assert(c.poll(rgb,w,h) && w==16 && h==8 && rgb[0]>225 && rgb[1]<15 && rgb[2]<15);
+            assert(rgb[(w-1)*3]<15 && rgb[(w-1)*3+2]>220);
+        };
+        verifyJpeg(jpeg);
+        verifyJpeg(uvc);
+        printf("MJPEG and legacy no-DHT camera frames decoded correctly\n");
+        jpg.w=17;
+        queue.push_back(&jpg);
+        step();assert(!c.poll(rgb,w,h) && c.error.empty());
+        jpg.w=16;jpg.pitch=10;
+        queue.push_back(&jpg);
+        step();assert(!c.poll(rgb,w,h) && c.error.empty());
+        SDL_Event e{};e.type=SDL_EVENT_CAMERA_DEVICE_REMOVED;e.cdevice.which=23;
+        c.event(e);assert(c.error.empty() && opened>closed);
+        e.cdevice.which=22;c.event(e);assert(!c.error.empty() && opened==closed);
+        c.close();c.close();assert(c.open());
+        step();assert(!c.poll(rgb,w,h) && c.error.empty());
+        step(6000);assert(!c.poll(rgb,w,h) && !c.error.empty() && opened==closed);
+        assert(c.open()); permission=-1;
+        e.type=SDL_EVENT_CAMERA_DEVICE_DENIED;c.event(e);
+        assert(c.error.find("từ chối")!=std::string::npos && opened==closed);
+        permission=1;assert(c.open());
+    }
+    assert(opened==closed && released==acquired);
+    assert(!SDL_WasInit(SDL_INIT_CAMERA));
+    SDL_Quit();
+    printf("All webcam checks passed. %d open/close cycles, %d returned frames.\n",closed,released);
+}

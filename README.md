@@ -1,20 +1,21 @@
-# Xe đua “Thông thái” 1.4.1 · PY Talents
+# Xe đua “Thông thái” 1.5.1 · PY Talents
 
-Đây là tên mới của **STEM Racer**. Người chơi lái xe robot bằng bàn phím để trả lời câu hỏi tiếng Việt trên Windows và Linux x64. Game dùng C++20, SDL3 và Dear ImGui. Xem [hướng dẫn chơi và soạn câu hỏi](HUONG-DAN.txt).
+Chọn một trong hai cách điều khiển xe robot. Có thể cài cả hai phiên bản trên cùng máy. Hai bản dùng chung bộ đề và thiết lập của tài khoản hiện tại.
+
+| Phiên bản | Windows 10/11 x64 | Linux x64 | Chọn làn |
+| --- | --- | --- | --- |
+| **Bàn phím** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/setup-ban-phim.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/Xe-dua-Thong-thai-Ban-phim-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/Xe-dua-Thong-thai-Ban-phim-Linux-x64.tar.gz) | A / W / D hoặc ← / ↑ / → |
+| **Cử chỉ** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/setup-cu-chi.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/Xe-dua-Thong-thai-Cu-chi-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/Xe-dua-Thong-thai-Cu-chi-Linux-x64.tar.gz) | Tay trái ngang vai / hai tay giơ cao / tay phải ngang vai |
 
 ![Robot PY Talents trên bục vô địch](docs/Vo-dich.png)
 
 ## Cài và chơi
 
-Bảng dưới đây áp dụng từ bản 1.4.1. Nếu tải từ [GitHub](https://github.com/ttthanh154/ttthanh154-stem-racer/releases), hãy kiểm tra số phiên bản trước khi tải.
+- **Windows** — Đóng game, chạy `setup-ban-phim.exe` hoặc `setup-cu-chi.exe` rồi chọn đúng bản trong **Start → PY Talents**. Cài và gỡ từng bản độc lập. Bản Bàn phím nâng cấp trực tiếp từ 1.4.1.
+- **Bản giải nén** — Giải nén từng gói vào thư mục riêng. Mở `Xe-dua-Thong-thai.exe` trên Windows hoặc chạy `./Xe-dua-Thong-thai` trên Linux x86-64 với glibc 2.34 trở lên.
+- **Bản Cử chỉ** cần webcam, camera USB hoặc camera ảo mà máy tính nhận được. Trên Windows, cài [Microsoft Visual C++ x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) nếu bộ cài báo thiếu thư viện.
 
-| Nền tảng | Tệp | Cách mở |
-| --- | --- | --- |
-| Windows 10/11 x64 | `setup.exe` | Chạy bộ cài, sau đó mở **Xe đua “Thông thái”** trong Start Menu. |
-| Windows x64, bản di động | `Xe-dua-Thong-thai-Windows-x64.zip` | Giải nén toàn bộ rồi chạy `Xe-dua-Thong-thai.exe`. |
-| Linux x86-64, glibc 2.34 trở lên | `Xe-dua-Thong-thai-Linux-x64.tar.gz` | Giải nén rồi chạy `./Xe-dua-Thong-thai` trong thư mục trò chơi. |
-
-Bộ cài Windows dành cho tài khoản hiện tại, chưa được ký số. Có thể so sánh mã SHA-256 trong `SHA256SUMS.txt` với kết quả của `Get-FileHash .\setup.exe -Algorithm SHA256` trong PowerShell. Khi gỡ ứng dụng, câu hỏi và thiết lập cá nhân vẫn được giữ.
+Bộ cài Windows dành cho tài khoản hiện tại, chưa ký số. Dùng PowerShell, chẳng hạn `Get-FileHash .\setup-ban-phim.exe -Algorithm SHA256`, để so với [SHA256SUMS.txt](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/SHA256SUMS.txt). Xem [hướng dẫn chơi và soạn bộ đề](HUONG-DAN.txt).
 
 ## Menu chính
 
@@ -22,7 +23,7 @@ Bộ cài Windows dành cho tài khoản hiện tại, chưa được ký số. 
 
 Khi mở game, dùng chuột hoặc nhấn **↑ / ↓** rồi **Enter** để chọn một trong bốn mục.
 
-- **Chơi ngay** đưa xe vào vạch xuất phát.
+- **Chơi ngay** đưa xe vào vạch xuất phát. Bản Cử chỉ mở màn thử camera trước khi đua.
 - **Bộ câu hỏi** mở trình soạn. Bạn có thể chỉnh bộ mẫu trước khi chơi.
 - **Cài đặt** cho phép chọn số câu mỗi lượt, thời gian mỗi câu (10, 15, 30 hoặc 60 giây), trộn câu, âm thanh và toàn màn hình. Game tự lưu các thiết lập câu hỏi và âm thanh. Phím **F11** chuyển chế độ toàn màn hình cho phiên hiện tại.
 - **Thoát** đóng trò chơi.
@@ -40,15 +41,39 @@ Trong **Cài đặt**, chọn **15** và bật **Trộn thứ tự câu hỏi** 
 - Trong **Bộ câu hỏi**, chọn số câu trước khi nhấn **Lưu và chơi**. Game luôn lưu và xuất toàn bộ đề.
 - Thay đổi trong **Tạm dừng** có hiệu lực khi chọn **Chơi lại** hoặc bắt đầu lượt mới. **Tiếp tục** giữ nguyên lượt hiện tại.
 
+## Lái xe bằng bàn phím
+
+Chọn làn trái bằng **A / ←**, làn giữa bằng **W / ↑**, làn phải bằng **D / →**. Có thể bấm trực tiếp vào cổng hoặc mũi tên trên màn hình. Bản này không dùng camera.
+
+![Bản Bàn phím với các phím chọn làn ở góc trái](docs/Ban-phim.png)
+
+## Lái xe bằng cử chỉ
+
+![Thử cử chỉ trước khi đua](docs/Cu-chi.png)
+
+Đứng một mình, nhìn thẳng vào camera và lùi lại để thấy hai cổ tay cả khi dang ngang lẫn giơ cao. Camera không cần thấy chân. Chọn **Đổi camera** để chuyển thiết bị. Thử đưa tay trái ngang vai. Nếu cổng C sáng, chọn **Đảo trái / phải**.
+
+| Động tác | Cổng | Làn |
+| --- | --- | --- |
+| Đưa tay trái ngang vai, hạ tay phải | A | Trái |
+| Giơ cả hai tay lên trên đầu | B | Giữa |
+| Đưa tay phải ngang vai, hạ tay trái | C | Phải |
+
+Giơ cả hai tay trong **1 giây** hoặc bấm **Bắt đầu** để xuất phát. Hạ hai tay trong lúc đếm ngược. Khi câu hỏi xuất hiện, giữ cử chỉ **0,5 giây** đến khi vòng tròn sáng đầy. Hạ cả hai tay sau mỗi lần chọn. Xe giữ làn vừa chọn trong lúc chờ câu tiếp theo. Chỉ cử chỉ mới chọn được đáp án.
+
+Bấm khung hình góc dưới bên trái để ẩn. Bấm **Hiện** để mở lại. Game vẫn nhận cử chỉ khi ẩn và ghi nhớ thiết lập. Khi tạm dừng, vào trình soạn, về menu hoặc kết thúc, game đóng camera. Nếu camera bị ngắt, đồng hồ tạm dừng. Chọn **Thử lại** hoặc **Đổi camera**, rồi giơ hai tay hoặc bấm **Tiếp tục**.
+
 ## Đường đua
 
 **3 – 2 – 1 – Xuất phát!** Đèn chuyển xanh, xe tăng tốc và câu hỏi đầu tiên xuất hiện. Thời gian làm bài chỉ bắt đầu khi bảng đèn rời khỏi màn hình. Bạn có thể thấy drone, taxi bay và đoàn tàu trên cao trong suốt cuộc đua.
 
 ![Đếm ngược trên vạch xuất phát](docs/Xuat-phat.png)
 
-Nhấn **A / ←** để chọn làn trái, **W / ↑** để chọn làn giữa hoặc **D / →** để chọn làn phải. Có thể nhấp trực tiếp vào cổng. Xe sẽ giữ làn vừa chọn khi chuyển câu. Mỗi lần nhấn chốt một đáp án. Game có sẵn [10 câu STEM mẫu](assets/stem.json) và chạy ngoại tuyến.
+Game có sẵn [10 câu STEM mẫu](assets/stem.json) và chạy ngoại tuyến.
 
 ![Màn đua Xe đua “Thông thái” với ba cổng trả lời](docs/Duong-dua.png)
+
+![Khi ẩn hình, vòng báo tiến độ chọn làn vẫn hoạt động](docs/An-camera.png)
 
 Mỗi câu trả lời đúng mang lại 100 điểm. Sai hoặc hết giờ mất một lượt. Khi hoàn thành các câu trong lượt đua với ít nhất 100 điểm và còn lượt, xe lao qua cổng đích và robot nhận cúp. Đúng tất cả các câu sẽ nhận danh hiệu **Vô địch**. Chọn **Bỏ qua** hoặc nhấn **Esc**, **Enter** hay phím cách để xem ngay kết quả.
 
@@ -74,40 +99,37 @@ Mở **Bộ câu hỏi** để sửa từng câu. Dùng hai mũi tên để chuy
 ]
 ```
 
-Bản 1.4.1 vẫn dùng thư mục dữ liệu của STEM Racer để đọc bộ đề và cài đặt cũ. Trên Windows, game nằm ở `%LOCALAPPDATA%\Programs\PY Talents\STEM Racer`. Bản 1.4.1 sửa tên game trong bản 1.4.0 và tạo lối tắt mới trong Start → PY Talents. Chọn **Tạo bộ mới** hoặc **Bộ mẫu** sẽ thay bản nháp. Game chỉ thay bộ đã lưu khi bạn chọn **Lưu và chơi**.
+Cả hai bản mở bộ đề và cài đặt của STEM Racer từ cùng thư mục dữ liệu. Mở lại game để đọc thay đổi vừa lưu từ bản kia. Tránh sửa đồng thời một bộ đề ở hai cửa sổ. Gỡ từng bản vẫn giữ dữ liệu cá nhân. Trong trình soạn, **Tạo bộ mới** hoặc **Bộ mẫu** thay bản nháp. Game chỉ thay bộ đề đã lưu khi bạn chọn **Lưu và chơi**.
 
 ## Biên dịch
 
-Thư viện SDL3 x64 và các phụ thuộc C++ đi kèm trong `vendor`. Có thể biên dịch mà không cần kết nối mạng. Dùng GNU Make trên Linux với GCC 13 trở lên.
+Game dùng C++20, SDL3 và Dear ImGui. Thư viện đi kèm trong `vendor`. Trên Linux với GCC 13 trở lên, dùng GNU Make. Chọn `EDITION=keys` cho Bàn phím và `EDITION=gestures` cho Cử chỉ (mặc định).
 
 ```sh
-make -j4
-make test
+make -j4 EDITION=keys test
+make -j4 EDITION=gestures test
+./build/linux-keys/Xe-dua-Thong-thai
 ./build/linux/Xe-dua-Thong-thai
 ```
 
-Bản Linux phát hành được biên dịch với Zig 0.14.1 làm trình điều khiển Clang để dùng được trên glibc 2.34 trở lên.
+Bản Linux phát hành dùng Zig 0.14.1 làm trình điều khiển Clang cho glibc 2.34 trở lên. Bản Windows dùng LLVM-MinGW UCRT 20251216. Thêm thư mục `bin` của LLVM-MinGW vào PATH trước khi biên dịch.
 
 ```sh
-make -j4 PLATFORM=portable CXX="zig c++ -target x86_64-linux-gnu.2.34 -mcpu=baseline" LINKFLAGS="-s -Wl,--gc-sections"
-SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy build/portable/Xe-dua-Thong-thai --self-test
+for edition in keys gestures; do
+    make -j4 EDITION="$edition" PLATFORM=windows
+    make -j4 EDITION="$edition" PLATFORM=portable CXX="zig c++ -target x86_64-linux-gnu.2.34 -mcpu=baseline" LINKFLAGS="-s -Wl,--gc-sections"
+done
 ```
-
-Để tạo bản Windows, thêm thư mục `bin` của LLVM-MinGW UCRT vào PATH và chạy lệnh sau. Bản phát hành dùng LLVM-MinGW 20251216. Bật chế độ mặc định hỗ trợ UTF-8 trong bộ công cụ.
-
-```sh
-make -j4 PLATFORM=windows
-```
-
-Tệp chạy Windows nằm tại `build/windows/Xe-dua-Thong-thai.exe`. Chép cả SDL3.dll và assets khi di chuyển.
 
 ## Đóng gói
 
-Bộ cài dùng NSIS 3.11 trở lên trên Linux với hỗ trợ `amd64-unicode`. Đặt `makensis` trong PATH. Sau khi biên dịch bản Windows, chạy `bash scripts/installer.sh` để tạo riêng `release/setup.exe`.
+Bộ cài dùng NSIS 3.11 trở lên với hỗ trợ `amd64-unicode`. Đặt `makensis` trong PATH. Sau khi biên dịch hai bản Windows, chạy `bash scripts/installer.sh keys` hoặc `bash scripts/installer.sh gestures` để tạo riêng từng bộ cài.
 
-Khi đã có cả `build/portable` và `build/windows`, chạy `bash scripts/package.sh --installer` để tạo bộ cài, các gói di động, mã nguồn và tệp SHA-256 trong `release`. Bỏ `--installer` nếu chỉ cần các gói nén.
+Khi đã biên dịch cả hai bản trên cả hai nền tảng, chạy `bash scripts/package.sh --installer` để tạo hai bộ cài, các gói giải nén, mã nguồn và tệp SHA-256 trong `release`. Bỏ `--installer` nếu chỉ cần các gói nén.
 
 ## Kiểm tra
+
+Dùng `bash tests/webcam.sh` trên Linux để kiểm tra quyền camera, mất kết nối, chuyển đổi định dạng và giải mã MJPEG với thiết bị mô phỏng. `--self-test` của bản Cử chỉ nạp hai mô hình, xử lý khung hình trống, thử các tọa độ khớp tay dựng sẵn, kiểm tra thời gian giữ và hạ tay, ẩn hình và khóa phím chọn làn. Hai bài kiểm tra này không mở webcam vật lý.
 
 Tham số `--self-test` mở cửa sổ ẩn, dùng thư mục tạm và kiểm tra menu chính, cài đặt, luồng chơi, camera, góc chiếu khi đổi làn, trình soạn câu hỏi, lưu dữ liệu và âm thanh. Có thể thêm tên thư mục để lưu ảnh BMP. Đặt `STEM_TEST_GPU=1` để SDL chọn trình kết xuất thay cho chế độ phần mềm. Các bài kiểm tra bao gồm giới hạn và trộn câu trên bộ 137 mục, đếm ngược ở nhiều tần số khung hình, chấm điểm, trao cúp, bỏ qua hoạt cảnh, nhập và xuất tệp JSON, hủy thao tác và xác nhận ghi đè.
 
@@ -117,17 +139,19 @@ Chạy `bash scripts/demo.sh --highlights` để quay lượt một câu từ l�
 
 - `home.cpp` vẽ menu chính và điều khiển hiệu ứng ánh sáng quanh xe 3D. `menu.cpp` quản lý cài đặt, tạm dừng và kết quả.
 - `celebration.cpp` dựng đèn xuất phát và lễ trao cúp. `finish_line.cpp` chiếu cổng đích và vạch ca-rô theo camera. `metro.cpp` và `traffic.cpp` dựng tàu, cầu cạn, drone và taxi bay.
-- `race.cpp` quản lý thời gian, khóa phím lặp, tính điểm và chuyển câu.
+- `race.cpp` quản lý thời gian, tính điểm và chuyển câu.
 - `storage.cpp` kiểm tra JSON và ghi qua tệp tạm. `question_files.cpp` nhận kết quả chọn tệp qua hàng đợi SDL. `editor.cpp` tách bản nháp và dữ liệu đã lưu.
 - `camera.h` chiếu tọa độ trong không gian lên màn hình. `race.cpp` cập nhật quãng đường, tốc độ và độ trễ của camera khi xe đổi làn.
 - `road.cpp`, `campus.cpp` và `track.cpp` dựng mặt đường, dải phân cách, công trình hai bên đường và cổng đáp án. Cảnh xa dùng hình bầu trời. Cây và bụi hoa là các ảnh có nền trong suốt đặt ở nhiều vị trí trong không gian, tạo bằng `scripts/greenery.cpp`.
 - `kart.cpp` dựng xe, bánh và tài xế bằng lưới tam giác. `wing.cpp` chiếu logo theo góc xoay của cánh gió. `fabric.cpp` và `fabric.h` tạo chuyển động của cờ và vải áo. Ảnh xe cũ dùng cho biểu tượng cửa sổ và màn kết quả khi chưa đạt cúp.
-- `devices.cpp` tổng hợp tín hiệu stereo và chuẩn bị nhạc trao cúp trong lúc chơi. Không có tiến trình web, phần nhận diện webcam hay dịch vụ nền.
+- `devices.cpp` tổng hợp tín hiệu stereo và chuẩn bị nhạc trao cúp trong lúc chơi.
+- [Nhận diện cử chỉ](docs/detector.md) dùng SDL3, MediaPipe và ONNX Runtime cục bộ. Ảnh chỉ xử lý trong RAM.
 - `main.cpp` giới hạn 60 FPS ở menu chính và khi chơi, giảm tần suất vẽ khi mở hộp thoại và ngừng vẽ khi thu nhỏ hoặc mất tiêu điểm. Trình biên tập dùng chung bộ đệm hình ảnh. Kết quả thực tế phụ thuộc phần cứng và trình điều khiển.
 - Hình ảnh đã biên dịch sẵn trong `assets/art`. Để thay đổi đồ họa vector, có thể chạy lại `scripts/art.cjs`, `scripts/showroom.cjs`, `scripts/finish.cjs`, `scripts/podium.cjs` và `scripts/trophy.cjs` với Node.js và `@resvg/resvg-js` 2.6.2. Biểu trưng trong `scripts/brand.svg` được vẽ lại theo mẫu PY Talents. Phiên bản gọn trên áo dùng chữ PY. Logo ở đuôi xe có nhiều độ phân giải để hạn chế răng cưa.
 
 ## Thành phần đi kèm
 
+- [MediaPipe Person Detector, Pose Estimation và ONNX Runtime 1.20.1](docs/detector.md) với giấy phép Apache 2.0 cho hai mô hình và MIT cho ONNX Runtime.
 - [SDL3](https://github.com/libsdl-org/SDL/releases/tag/release-3.2.30) cấp tiêu đề và thư viện Windows. Thư viện Linux được lấy từ [ppy.SDL3-CS 2025.1205.0](https://www.nuget.org/packages/ppy.SDL3-CS/2025.1205.0).
 - [Dear ImGui 1.92.5](https://github.com/ocornut/imgui/releases/tag/v1.92.5), [nlohmann/json 3.12.0](https://github.com/nlohmann/json), [stb_image](https://github.com/nothings/stb).
 - Nunito và Exo 2 từ Google Fonts, SIL OFL. Giấy phép thành phần trong `assets/licenses`.

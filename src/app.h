@@ -1,5 +1,8 @@
 #pragma once
 #include "devices.h"
+#ifndef RACER_KEYS
+#include "motion.h"
+#endif
 #include <imgui.h>
 #include <unordered_map>
 #include <optional>
@@ -11,7 +14,7 @@ constexpr ImU32 white=rgb(0xffffff), cyan=rgb(0x77ebff), gold=rgb(0xffdc31);
 constexpr ImU32 hues[3]={rgb(0x19eaff),rgb(0xffc636),rgb(0xe668ff)};
 constexpr const char* letters[]={"A","B","C"};
 using V=ImVec2;
-enum class Panel { Home, Settings, None, Pause, Editor, Victory, Result };
+enum class Panel { Home, Settings, Camera, None, Pause, Editor, Victory, Result };
 enum class Action { None, CloseEditor, Reset, Sample, Delete, Jump, Leave,
                     Load, ImportPath, ExportPath, Overwrite };
 enum class Icon { Next, Pause, Volume, Mute, File, Left, Right, Enter, Full, X, Check, Plus, Bin, Up, Down, Arrow, Restart };
@@ -38,6 +41,24 @@ struct App {
     string message,warning;
     float toast=0, arrival=1;
     Audio audio;
+    void resetInput();
+    bool updateInput();
+    void inputEvent(const SDL_Event&);
+    void stopInput();
+    void pauseHints();
+    bool gateFocus(int lane,float x,float y,float w,float h);
+    void drawInput(float dy);
+    bool newRace=false;
+#ifndef RACER_KEYS
+    Motion motion;
+    void openCamera(bool next=false);
+    void beginRace();
+    void motionInput(int lane);
+    void cameraSetup();
+    void cameraHud();
+    void cameraView(float x,float y,float w,float h);
+    void armIcon(int lane,float x,float y,float size,ImU32 color);
+#endif
     ImDrawList* dl=nullptr;
     ImFont *heavy=nullptr,*bold=nullptr;
     float scale=1,ox=0,oy=0;
@@ -71,7 +92,7 @@ struct App {
     void victory();
     void skipFinish();
     bool live() const {
-        return panel==Panel::None || panel==Panel::Home || panel==Panel::Victory;
+        return panel==Panel::None || panel==Panel::Camera || panel==Panel::Home || panel==Panel::Victory;
     }
     void wing(float,float,float,float,float,float);
     float menuTime=0;
