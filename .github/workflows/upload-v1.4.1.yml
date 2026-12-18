@@ -1,0 +1,30 @@
+name: Attach verified Xe đua “Thông thái” 1.4.1 · PY Talents packages
+on:
+  push:
+    branches: [downloads]
+    paths: ['.github/workflows/upload-v1.4.1.yml']
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.event.before == '507a41199ed39ec6772c10048a681195ee75db5d9b4749cd33c59dfee6cc4478' && github.repository == 'ttthanh154/ttthanh154-stem-racer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify packages from this commit against the original checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in setup.exe Xe-dua-Thong-thai-Windows-x64.zip Xe-dua-Thong-thai-Linux-x64.tar.gz Xe-dua-Thong-thai-Source.zip SHA256SUMS.txt; do
+            curl --retry 4 --retry-all-errors -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/v1.4.1/$file" -o "$file"
+          done
+          echo '27887494d239c3c1387dd48bd66530a32358f31e709f8b24a52c8cd3742280ef  SHA256SUMS.txt' | sha256sum --check -
+          sha256sum --check SHA256SUMS.txt
+      - name: Attach packages only to the matching empty draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/487325974" | jq -e '.draft and .tag_name == "v1.4.1" and .target_commitish == "a667f381ca70b51ebf52af7e8d7406936d4992a92614badf4de20acf17ec35eb" and (.assets | length == 0)'
+          gh release upload v1.4.1 --repo "$GITHUB_REPOSITORY" setup.exe Xe-dua-Thong-thai-Windows-x64.zip Xe-dua-Thong-thai-Linux-x64.tar.gz Xe-dua-Thong-thai-Source.zip SHA256SUMS.txt
