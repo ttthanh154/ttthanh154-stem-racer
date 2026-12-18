@@ -1,18 +1,19 @@
-STEM RACER  •  PY TALENTS
+GIẢI ĐỐ “TRÍ LỰC” 1.4.0  •  PY TALENTS
 Đường đua trí tuệ cho một người chơi
 
 MỞ TRÒ CHƠI
 Trò chơi chạy ngoại tuyến, không cần webcam.
 
 • Windows 10/11 x64 — mở setup.exe để cài cho tài khoản hiện tại.
-  Mở STEM Racer từ Start Menu. Gỡ cài đặt trong Settings > Apps.
+  Mở Giải đố “Trí lực” từ Start Menu. Gỡ cài đặt trong Settings > Apps.
   Bộ câu hỏi và thiết lập cá nhân vẫn được giữ khi gỡ ứng dụng.
-  Thư mục cài mặc định là %LOCALAPPDATA%\Programs\PY Talents\STEM Racer.
-  Bản Windows chưa có chữ ký số.
-• Nếu dùng bản Windows ZIP, giải nén toàn bộ rồi mở STEM-Racer.exe.
+  Thư mục cài mặc định là %LOCALAPPDATA%\Programs\PY Talents\Giải đố “Trí lực”.
+  Nếu nâng cấp từ STEM Racer, bộ cài giữ nguyên thư mục đã cài,
+  bộ đề và cài đặt cũ. Bản Windows chưa có chữ ký số.
+• Nếu dùng bản Windows ZIP, giải nén toàn bộ rồi mở Giai-do-Tri-luc.exe.
 • Linux x86-64 với glibc từ 2.34, ví dụ Ubuntu 22.04 trở lên — chạy
-  ./STEM-Racer trong thư mục đã giải nén. Nếu quyền chạy bị mất,
-  dùng chmod +x STEM-Racer rồi mở lại.
+  ./Giai-do-Tri-luc trong thư mục đã giải nén. Nếu quyền chạy bị mất,
+  dùng chmod +x Giai-do-Tri-luc rồi mở lại.
 
 Với các bản giải nén, giữ thư mục assets và thư viện SDL3 cạnh chương trình.
 
@@ -21,11 +22,22 @@ Dùng chuột hoặc phím ↑ và ↓ để chọn, nhấn Enter để xác nh�
 
     Chơi ngay      Đưa xe vào vạch xuất phát.
     Bộ câu hỏi     Soạn câu hỏi, chọn đáp án đúng và lưu trên máy.
-    Cài đặt        Chọn thời gian, trộn câu, âm thanh và toàn màn hình.
+    Cài đặt        Số câu, thời gian, trộn câu, âm thanh và toàn màn hình.
     Thoát          Đóng trò chơi.
 
-Thời gian, trộn câu và âm thanh được lưu tự động. Chế độ toàn màn hình
+Số câu, thời gian, trộn câu và âm thanh được lưu tự động. Toàn màn hình
 áp dụng cho lần mở game hiện tại. Dùng phím F11 để chuyển nhanh.
+
+SỐ CÂU MỖI LƯỢT
+• Mở Cài đặt > Số câu mỗi lượt. Mặc định là Tất cả.
+• Chọn nhanh 10, 15 hoặc 20 câu với bộ đề lớn. Các nút thay đổi theo
+  số câu có sẵn. Dùng − và + để chỉnh từng câu hoặc giữ nút để chỉnh
+  liên tục. Trong Cài đặt và Tạm dừng, có thể dùng phím ← và →.
+• Ví dụ, chọn 15 và bật Trộn thứ tự câu hỏi để lấy ngẫu nhiên 15 câu
+  trong bộ 137 câu. Tắt trộn để lấy 15 câu đầu. Mỗi mục chỉ được lấy
+  một lần trong lượt. Nếu đề có ít câu hơn, game dùng cả bộ.
+• Bạn cũng có thể chọn số câu trong Bộ câu hỏi trước khi nhấn Lưu
+  và chơi. Lưu hoặc xuất tệp luôn giữ toàn bộ câu hỏi.
 
 XUẤT PHÁT
 Sau nhịp 3 – 2 – 1, đèn chuyển xanh và xe tăng tốc. Đợi câu hỏi
@@ -48,14 +60,14 @@ ba lượt. Trò chơi kết thúc khi hết câu hoặc hết lượt.
     Biểu tượng loa         Bật hoặc tắt hiệu ứng âm thanh
     Enter                  Chơi lại ở màn kết quả
 
-Trong mục tạm dừng, bạn có thể trộn thứ tự câu hỏi và chọn thời gian
+Khi tạm dừng, bạn có thể chọn số câu, trộn câu và đặt thời gian
 10, 15, 30 hoặc 60 giây mỗi câu. Các thay đổi áp dụng từ lượt chơi
 tiếp theo. Chọn Chơi lại để dùng ngay thiết lập mới. Chọn Menu chính
 và xác nhận để kết thúc lượt đang đua. Ở màn kết quả, bạn có thể nhấn
 Esc để về menu chính.
 
 VỀ ĐÍCH
-Hoàn thành bộ câu hỏi với ít nhất 100 điểm và còn lượt để nhận cúp.
+Trả lời hết số câu đã chọn, đạt ít nhất 100 điểm và còn lượt để nhận cúp.
 Nếu đúng tất cả các câu, bạn được vinh danh Vô địch. Chọn Bỏ qua
 hoặc nhấn Enter, Esc hay phím cách để chuyển thẳng đến kết quả.
 

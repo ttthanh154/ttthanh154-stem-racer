@@ -55,6 +55,7 @@ int App::runTests(const fs::path& path) {
         if(!ok) throw std::runtime_error(s);
         ++checks;
     };
+    check(string(SDL_GetWindowTitle(win))=="Giải đố “Trí lực”  |  PY Talents","Vietnamese window title");
     check(deck.size()==10,"Sample deck");
     auto& io=ImGui::GetIO();
     auto click=[&](float x,float y){
@@ -89,7 +90,9 @@ int App::runTests(const fs::path& path) {
     key(SDLK_DOWN);key(SDLK_SPACE);
     check(panel==Panel::Settings,"Keyboard opens settings");
     snap("settings");
-    click(992,249);click(1098,324);click(1098,425);
+    click(700,315);check(options.count==9,"Decrease from full deck");
+    click(860,315);check(options.count==0,"Return to full deck at maximum");
+    click(992,249);click(1098,384);click(1098,470);
     auto changed=storage::settings(home/"options.json");
     check(changed.seconds==30 && changed.shuffle && !changed.audio,"Save home settings");
     click(800,675);check(panel==Panel::Home,"Done returns to menu");
@@ -117,7 +120,7 @@ int App::runTests(const fs::path& path) {
     key(SDLK_ESCAPE);click(1028,617);click(968,563);
     check(panel==Panel::Home && homeChoice==0 && game.stage==Stage::Ready,"Abandon into menu");
     click(375,606);check(panel==Panel::Settings,"Settings button");
-    click(891,249);click(1098,324);click(1098,425);
+    click(891,249);click(1098,384);click(1098,470);
     key(SDLK_ESCAPE);
     check(panel==Panel::Home && options.seconds==15 && !options.shuffle && options.audio,"Restore defaults");
     click(380,497);check(panel==Panel::Editor && previous==Panel::Home,"Question button");
@@ -334,11 +337,72 @@ int App::runTests(const fs::path& path) {
     auto opts=home/"options.json";
     {std::ofstream(opts)<<R"({"seconds":60,"audio":false,"eco":true,"shuffle":true})";}
     auto loaded=storage::settings(opts);
-    check(loaded.seconds==60 && !loaded.audio && loaded.shuffle,"Read settings from v1.0.0");
-    storage::write(opts,Options{30,false,true});
+    check(loaded.seconds==60 && !loaded.audio && loaded.shuffle && loaded.count==0,"Old settings use whole deck");
+    storage::write(opts,Options{30,false,true,15});
     loaded=storage::settings(opts);
-    check(loaded.seconds==30 && !loaded.audio && loaded.shuffle,"Store settings");
-    fs::remove(opts); fs::remove(testFile);
+    check(loaded.seconds==30 && !loaded.audio && loaded.shuffle && loaded.count==15,"Store settings");
+    for(auto bad:{"-4","201","4.5","false","null"}){
+        std::ofstream(opts)<<R"({"seconds":30,"audio":true,"shuffle":true,"count":)"<<bad<<"}";
+        loaded=storage::settings(opts);
+        check(loaded.count==0 && loaded.seconds==30 && loaded.shuffle,"Ignore invalid count independently");
+    }
+    // Import a large deck into the editor. Saving a race limit must never
+    // discard the remaining questions, including on a subsequent export.
+    Deck bank;
+    for(int i=0;i<137;++i) {
+        auto q=original[i%original.size()];
+        q.text=std::to_string(i+1)+". "+q.text;
+        bank.push_back(q);
+    }
+    storage::write(testFile,bank);
+    goHome();openEditor();loadDraft(testFile);update(4);
+    click(1115,696);
+    check(draftCount==15 && !options.count && draft==bank,"Limit is local to the draft");
+    snap("deckLimit");
+    click(1110,780);
+    check(game.order==Deck(bank.begin(),bank.begin()+15) && deck==bank,"Ordered first 15 only");
+    check(storage::load(home/"questions.json")==bank && storage::settings(opts).count==15,
+          "Persist limit and full bank separately");
+    update(Race::countdown);update(.5f);snap("limitedRace");
+    key(SDLK_ESCAPE);
+    click(1020,315);click(1098,384);
+    check(options.count==20 && options.shuffle && game.order.size()==15,"Pause keeps current limit");
+    snap("limitedPause");
+    key(SDLK_ESCAPE);check(game.order.size()==15 && panel==Panel::None,"Resume original selection");
+    key(SDLK_ESCAPE);click(790,617);
+    check(game.order.size()==20 && game.stage==Stage::Countdown,"New limit on restart");
+    bool outside=false;
+    for(auto it=game.order.begin();it!=game.order.end();++it){
+        auto match=std::find(bank.begin(),bank.end(),*it);
+        check(match!=bank.end() && std::find(game.order.begin(),it,*it)==it,"Sample without replacement");
+        outside|=match>=bank.begin()+20;
+    }
+    check(outside && deck==bank,"Shuffle the whole bank before selecting");
+    update(Race::countdown);
+    for(int i=0;i<20;i++){answer(game.question().key);update(2.8f);}
+    check(panel==Panel::Victory && game.perfect() && game.score==2000,"Victory uses the limited total");
+    skipFinish();goHome();activateChoice(2);
+    click(970,315);check(options.count==15,"15 preset");
+    snap("settingsLimit");
+    SDL_SetWindowSize(win,800,450);snap("settingsSmall");
+    SDL_SetWindowSize(win,1600,900);frame();
+    click(915,315);check(options.count==10,"10 preset");
+    click(860,315);check(options.count==11 && storage::settings(opts).count==11,"Custom limit");
+    key(SDLK_ESCAPE);openEditor();
+    click(1240,696);closeEditor();
+    check(confirm==Action::CloseEditor,"Warn before abandoning a draft-only limit change");
+    act(Action::CloseEditor);check(options.count==11,"Discard new draft count");
+    openEditor();exportDraft(output);check(storage::load(output)==bank,"Export complete bank");fs::remove(output);
+    closeEditor();activateChoice(2);click(1098,315);click(1098,384);
+    check(!options.count && !options.shuffle && storage::settings(opts).count==0,"All questions mode");
+    key(SDLK_ESCAPE);
+    Race testRace;
+    testRace.start(bank,options);check(testRace.order==bank,"All restores original order");
+    testRace.start(original,Options{15,true,false,20});
+    check(testRace.order==original,"Shorter deck caps the selected count");
+    testRace.start(bank,Options{15,true,false,1});
+    check(testRace.order.size()==1 && testRace.question()==bank[0],"Minimum race length");
+    fs::remove(home/"questions.json");fs::remove(opts); fs::remove(testFile);
     deck=saved;
     start();key(SDLK_A);update(3);
     check(panel==Panel::Result && game.score==0 && game.lives==2,"No award on empty score");

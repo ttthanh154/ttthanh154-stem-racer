@@ -20,7 +20,11 @@ constexpr int maxQuestions = 200;
 struct Options {
     int seconds = 15;
     bool audio = true, shuffle = false;
+    int count = 0; // Zero follows the whole deck, even after a larger import.
 };
+inline int roundSize(int count,int available) {
+    return count>0?std::min(count,available):available;
+}
 
 namespace storage {
     string error(const Question&);

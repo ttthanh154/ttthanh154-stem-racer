@@ -144,14 +144,18 @@ void write(const fs::path& path,const Deck& deck) {
     save(path,data);
 }
 void write(const fs::path& path,Options o) {
-    save(path,{{"seconds",o.seconds},{"audio",o.audio},{"shuffle",o.shuffle}});
+    save(path,{{"seconds",o.seconds},{"audio",o.audio},{"shuffle",o.shuffle},{"count",o.count}});
 }
 Options settings(const fs::path& path) {
     try {
         auto data=read(path);
         int sec=data.at("seconds");
         if(sec!=10 && sec!=15 && sec!=30 && sec!=60) return {};
-        return {sec,data.at("audio"),data.at("shuffle")};
+        Options o{sec,data.at("audio"),data.at("shuffle")};
+        auto n=data.find("count");
+        if(n!=data.end() && n->is_number_integer() && *n>0 && *n<=maxQuestions)
+            o.count=n->get<int>();
+        return o;
     } catch(...) { return {}; }
 }
 }

@@ -34,7 +34,7 @@ struct App {
     void fileEvent(const SDL_Event&);
     Panel panel=Panel::Home, previous=Panel::None;
     Action confirm=Action::None;
-    int edit=0,jumpPage=0;
+    int edit=0,jumpPage=0,draftCount=0;
     string message,warning;
     float toast=0, arrival=1;
     Audio audio;
@@ -86,6 +86,7 @@ struct App {
     void mainMenu();
     void activateChoice(int index);
     void settings();
+    int countSelector(int limit,int total,float right,float y);
     void menu();
     void editor();
     void results();

@@ -1,18 +1,18 @@
-# STEM Racer
+# Giải đố “Trí lực” 1.4.0 · PY Talents
 
-Trò chơi đua xe trả lời câu hỏi tiếng Việt cho Windows và Linux x64. Game dùng C++20, SDL3 và Dear ImGui. Xem [hướng dẫn chơi và soạn câu hỏi](HUONG-DAN.txt).
+Đây là tên mới của **STEM Racer**. Người chơi lái xe robot bằng bàn phím để trả lời câu hỏi tiếng Việt trên Windows và Linux x64. Game dùng C++20, SDL3 và Dear ImGui. Xem [hướng dẫn chơi và soạn câu hỏi](HUONG-DAN.txt).
 
 ![Robot PY Talents trên bục vô địch](docs/Vo-dich.png)
 
 ## Cài và chơi
 
-Tải [bản phát hành mới nhất](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/latest) hoặc chọn tệp theo hệ điều hành.
+Bảng dưới đây áp dụng từ bản 1.4.0. Nếu tải từ [GitHub](https://github.com/ttthanh154/ttthanh154-stem-racer/releases), hãy kiểm tra số phiên bản trước khi tải.
 
 | Nền tảng | Tệp | Cách mở |
 | --- | --- | --- |
-| Windows 10/11 x64 | [**setup.exe**](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/latest/download/setup.exe) | Chạy bộ cài, sau đó mở **STEM Racer** trong Start Menu. |
-| Windows x64, bản di động | [STEM-Racer-Windows-x64.zip](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/latest/download/STEM-Racer-Windows-x64.zip) | Giải nén toàn bộ rồi chạy `STEM-Racer.exe`. |
-| Linux x86-64, glibc 2.34 trở lên | [STEM-Racer-Linux-x64.tar.gz](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/latest/download/STEM-Racer-Linux-x64.tar.gz) | Giải nén rồi chạy `./STEM-Racer` trong thư mục trò chơi. |
+| Windows 10/11 x64 | `setup.exe` | Chạy bộ cài, sau đó mở **Giải đố “Trí lực”** trong Start Menu. |
+| Windows x64, bản di động | `Giai-do-Tri-luc-Windows-x64.zip` | Giải nén toàn bộ rồi chạy `Giai-do-Tri-luc.exe`. |
+| Linux x86-64, glibc 2.34 trở lên | `Giai-do-Tri-luc-Linux-x64.tar.gz` | Giải nén rồi chạy `./Giai-do-Tri-luc` trong thư mục trò chơi. |
 
 Bộ cài Windows dành cho tài khoản hiện tại, chưa được ký số. Có thể so sánh mã SHA-256 trong `SHA256SUMS.txt` với kết quả của `Get-FileHash .\setup.exe -Algorithm SHA256` trong PowerShell. Khi gỡ ứng dụng, câu hỏi và thiết lập cá nhân vẫn được giữ.
 
@@ -24,10 +24,21 @@ Khi mở game, dùng chuột hoặc nhấn **↑ / ↓** rồi **Enter** để c
 
 - **Chơi ngay** đưa xe vào vạch xuất phát.
 - **Bộ câu hỏi** mở trình soạn. Bạn có thể chỉnh bộ mẫu trước khi chơi.
-- **Cài đặt** cho phép chọn 10, 15, 30 hoặc 60 giây mỗi câu, trộn câu, bật tắt âm thanh và toàn màn hình. Game tự lưu thời gian, trộn câu và âm thanh. Phím **F11** chuyển chế độ toàn màn hình cho phiên hiện tại.
+- **Cài đặt** cho phép chọn số câu mỗi lượt, thời gian mỗi câu (10, 15, 30 hoặc 60 giây), trộn câu, âm thanh và toàn màn hình. Game tự lưu các thiết lập câu hỏi và âm thanh. Phím **F11** chuyển chế độ toàn màn hình cho phiên hiện tại.
 - **Thoát** đóng trò chơi.
 
 Trong lượt đua, nhấn **Esc** để tạm dừng. Chọn **Menu chính** và xác nhận nếu muốn kết thúc lượt sớm. Khi đã có kết quả, nhấn **Esc** để trở về menu chính hoặc **Enter** để chơi lại.
+
+## Số câu mỗi lượt
+
+Trong **Cài đặt**, chọn **15** và bật **Trộn thứ tự câu hỏi** để chơi 15 câu ngẫu nhiên trong bộ 137 câu. Trò chơi chọn từ toàn bộ đề và chỉ lấy mỗi mục một lần trong lượt. Tắt trộn để chơi 15 câu đầu theo thứ tự đã soạn.
+
+![Chọn ngẫu nhiên 15 trong 137 câu](docs/Cai-dat.png)
+
+- **Tất cả** là mặc định, kể cả khi nâng cấp. Các nút chọn nhanh thay đổi theo độ dài bộ đề. Dùng **−** và **+** để chỉnh từng câu, giữ nút để chỉnh liên tục hoặc cuộn trên con số. Trong **Cài đặt** và **Tạm dừng** cũng có thể dùng phím **← / →**.
+- Số câu tối thiểu là 1. Khi bộ đề ngắn hơn giới hạn đã lưu, trò chơi dùng hết các câu có sẵn. Chọn **Tất cả** để bỏ giới hạn cho cả những bộ đề lớn hơn sau này.
+- Trong **Bộ câu hỏi**, chọn số câu trước khi nhấn **Lưu và chơi**. Game luôn lưu và xuất toàn bộ đề.
+- Thay đổi trong **Tạm dừng** có hiệu lực khi chọn **Chơi lại** hoặc bắt đầu lượt mới. **Tiếp tục** giữ nguyên lượt hiện tại.
 
 ## Đường đua
 
@@ -37,9 +48,9 @@ Trong lượt đua, nhấn **Esc** để tạm dừng. Chọn **Menu chính** v�
 
 Nhấn **A / ←** để chọn làn trái, **W / ↑** để chọn làn giữa hoặc **D / →** để chọn làn phải. Có thể nhấp trực tiếp vào cổng. Xe sẽ giữ làn vừa chọn khi chuyển câu. Mỗi lần nhấn chốt một đáp án. Game có sẵn [10 câu STEM mẫu](assets/stem.json) và chạy ngoại tuyến.
 
-![Màn đua STEM Racer với ba cổng trả lời](docs/STEM-Racer.png)
+![Màn đua Giải đố “Trí lực” với ba cổng trả lời](docs/Duong-dua.png)
 
-Mỗi câu trả lời đúng mang lại 100 điểm. Sai hoặc hết giờ mất một lượt. Khi hoàn thành bộ đề với ít nhất 100 điểm và còn lượt, xe lao qua cổng đích và robot nhận cúp. Đúng tất cả các câu sẽ nhận danh hiệu **Vô địch**. Chọn **Bỏ qua** hoặc nhấn **Esc**, **Enter** hay phím cách để xem ngay kết quả.
+Mỗi câu trả lời đúng mang lại 100 điểm. Sai hoặc hết giờ mất một lượt. Khi hoàn thành các câu trong lượt đua với ít nhất 100 điểm và còn lượt, xe lao qua cổng đích và robot nhận cúp. Đúng tất cả các câu sẽ nhận danh hiệu **Vô địch**. Chọn **Bỏ qua** hoặc nhấn **Esc**, **Enter** hay phím cách để xem ngay kết quả.
 
 ## Soạn câu hỏi
 
@@ -63,7 +74,7 @@ Mở **Bộ câu hỏi** để sửa từng câu. Dùng hai mũi tên để chuy
 ]
 ```
 
-Bản 1.3.0 đọc được bộ câu hỏi và thiết lập đã lưu từ 1.0.0 đến 1.2.0. Chọn **Tạo bộ mới** hoặc **Bộ mẫu** sẽ thay bản nháp. Game chỉ thay bộ đã lưu khi bạn chọn **Lưu và chơi**.
+Bản 1.4.0 vẫn dùng thư mục dữ liệu của STEM Racer để đọc bộ đề và cài đặt cũ. Khi nâng cấp trên Windows, bộ cài thay lối tắt trong Start và giữ nguyên thư mục đã cài. Chọn **Tạo bộ mới** hoặc **Bộ mẫu** sẽ thay bản nháp. Game chỉ thay bộ đã lưu khi bạn chọn **Lưu và chơi**.
 
 ## Biên dịch
 
@@ -72,14 +83,14 @@ Thư viện SDL3 x64 và các phụ thuộc C++ đi kèm trong `vendor`. Có th�
 ```sh
 make -j4
 make test
-./build/linux/STEM-Racer
+./build/linux/Giai-do-Tri-luc
 ```
 
 Bản Linux phát hành được biên dịch với Zig 0.14.1 làm trình điều khiển Clang để dùng được trên glibc 2.34 trở lên.
 
 ```sh
 make -j4 PLATFORM=portable CXX="zig c++ -target x86_64-linux-gnu.2.34 -mcpu=baseline" LINKFLAGS="-s -Wl,--gc-sections"
-SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy build/portable/STEM-Racer --self-test
+SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy build/portable/Giai-do-Tri-luc --self-test
 ```
 
 Để tạo bản Windows, thêm thư mục `bin` của LLVM-MinGW UCRT vào PATH và chạy lệnh sau. Bản phát hành dùng LLVM-MinGW 20251216. Bật chế độ mặc định hỗ trợ UTF-8 trong bộ công cụ.
@@ -88,7 +99,7 @@ SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy build/portable/STEM-Racer --self-t
 make -j4 PLATFORM=windows
 ```
 
-Tệp chạy Windows nằm tại `build/windows/STEM-Racer.exe`. Chép cả SDL3.dll và assets khi di chuyển.
+Tệp chạy Windows nằm tại `build/windows/Giai-do-Tri-luc.exe`. Chép cả SDL3.dll và assets khi di chuyển.
 
 ## Đóng gói
 
@@ -98,7 +109,7 @@ Khi đã có cả `build/portable` và `build/windows`, chạy `bash scripts/pac
 
 ## Kiểm tra
 
-Tham số `--self-test` mở cửa sổ ẩn, dùng thư mục tạm và kiểm tra menu chính, cài đặt, luồng chơi, camera, góc chiếu khi đổi làn, trình soạn câu hỏi, lưu dữ liệu và âm thanh. Có thể thêm tên thư mục để lưu ảnh BMP. Đặt `STEM_TEST_GPU=1` để SDL chọn trình kết xuất thay cho chế độ phần mềm. Các bài kiểm tra bao gồm đếm ngược ở nhiều tần số khung hình, chấm điểm, trao cúp, bỏ qua hoạt cảnh, nhập và xuất tệp JSON, hủy thao tác và xác nhận ghi đè.
+Tham số `--self-test` mở cửa sổ ẩn, dùng thư mục tạm và kiểm tra menu chính, cài đặt, luồng chơi, camera, góc chiếu khi đổi làn, trình soạn câu hỏi, lưu dữ liệu và âm thanh. Có thể thêm tên thư mục để lưu ảnh BMP. Đặt `STEM_TEST_GPU=1` để SDL chọn trình kết xuất thay cho chế độ phần mềm. Các bài kiểm tra bao gồm giới hạn và trộn câu trên bộ 137 mục, đếm ngược ở nhiều tần số khung hình, chấm điểm, trao cúp, bỏ qua hoạt cảnh, nhập và xuất tệp JSON, hủy thao tác và xác nhận ghi đè.
 
 Chạy `bash scripts/demo.sh --highlights` để quay lượt một câu từ lúc xuất phát đến lễ trao cúp và mở trình soạn, hoặc `bash scripts/demo.sh --menu` để quay riêng menu. Bỏ tham số để quay cả lượt đua mẫu. Script dùng bản Linux portable và FFmpeg, xuất video 60 hình/giây và in đường dẫn tới các khung hình tạm. Cần khoảng 4 GB trống cho bản ngắn hoặc 14 GB cho bản đầy đủ.
 

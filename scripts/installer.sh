@@ -19,4 +19,4 @@ mkdir -p release
   done < <(find assets -type d | sort -r)
   echo '!macroend'
   cat scripts/installer.nsi
-} | makensis -INPUTCHARSET UTF8 -V3 -
+} | LC_ALL=C.UTF-8 makensis -INPUTCHARSET UTF8 -V3 -

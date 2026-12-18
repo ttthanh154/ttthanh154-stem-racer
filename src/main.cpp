@@ -1,3 +1,4 @@
+#include "identity.h"
 #include "app.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
@@ -9,10 +10,11 @@ static fs::path utf8path(const char* p){ return fs::path(reinterpret_cast<const 
 
 void App::init(bool headless) {
     testing=headless;
-    SDL_SetAppMetadata("STEM Racer","1.3.0","vn.pytalents.stemracer");
+    SDL_SetAppMetadata(GAME_TITLE,GAME_VERSION,"vn.pytalents.stemracer");
     if(!SDL_Init(SDL_INIT_VIDEO)) throw std::runtime_error(SDL_GetError());
     assets=utf8path(SDL_GetBasePath())/"assets";
     if(!testing) {
+        // Keep the original data directory so upgrades find existing decks.
         char* dir=SDL_GetPrefPath("PY Talents","STEM Racer");
         if(!dir) throw std::runtime_error(SDL_GetError());
         home=utf8path(dir);
@@ -29,7 +31,7 @@ void App::init(bool headless) {
     }
     game.start(deck,options);
     // SDL's offscreen GL surface can't grow past its initial allocation.
-    win=SDL_CreateWindow("STEM Racer  |  PY Talents",testing?1920:1280,testing?900:720,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIDDEN);
+    win=SDL_CreateWindow(GAME_TITLE "  |  PY Talents",testing?1920:1280,testing?900:720,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIDDEN);
     if(!win) throw std::runtime_error(SDL_GetError());
     SDL_SetWindowMinimumSize(win,800,450);
     renderer=SDL_CreateRenderer(win,testing && !SDL_getenv("STEM_TEST_GPU")?"software":nullptr);
@@ -99,7 +101,7 @@ void App::event(SDL_Event& e) {
         case SDL_EVENT_QUIT:
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
             if(dialog) break;
-            if(panel==Panel::Editor && draft!=deck) closeEditor();
+            if(panel==Panel::Editor && (draft!=deck || draftCount!=options.count)) closeEditor();
             else running=false;
             break;
         case SDL_EVENT_WINDOW_MINIMIZED: minimized=true;break;
@@ -276,7 +278,7 @@ int main(int argc,char** argv) {
             if(target>done) SDL_DelayNS(target-done);
             if(!live) {
                 // Only the text cursor, input and notifications need menu redraws.
-                int wait=app.panel==Panel::Editor?87:450;
+                int wait=ImGui::IsMouseDown(0)?15:app.panel==Panel::Editor?87:450;
                 if(SDL_WaitEventTimeout(&event,wait)) app.event(event);
                 if(app.live()) last=SDL_GetTicksNS();
             }
@@ -285,7 +287,7 @@ int main(int argc,char** argv) {
     } catch(const std::exception& e) {
         app.audio.close();
         std::cerr<<e.what()<<std::endl;
-        if(!test) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"STEM Racer",e.what(),nullptr);
+        if(!test) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,GAME_TITLE,e.what(),nullptr);
         return 1;
     }
     return 0;

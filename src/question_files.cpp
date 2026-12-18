@@ -1,3 +1,4 @@
+#include "identity.h"
 #include "app.h"
 #include "question_files.h"
 #include <atomic>
@@ -46,7 +47,7 @@ void App::files(bool saving) {
     dialog=true;
     toast=0;
     warning.clear();
-    static constexpr SDL_DialogFileFilter filter[]={{"Bộ câu hỏi STEM Racer (*.json)","json"}};
+    static constexpr SDL_DialogFileFilter filter[]={{"Bộ câu hỏi " GAME_TITLE " (*.json)","json"}};
     if(saving) SDL_ShowSaveFileDialog(questionFiles::saved,nullptr,win,filter,1,defaultName);
     else SDL_ShowOpenFileDialog(questionFiles::opened,nullptr,win,filter,1,nullptr,false);
 }

@@ -17,6 +17,7 @@ void App::openEditor() {
     edit=0;
     warning.clear();
     draft=deck;
+    draftCount=options.count;
     imported.clear();
     filePath.clear();
     confirm=Action::None;
@@ -24,7 +25,7 @@ void App::openEditor() {
 }
 void App::closeEditor() {
     if(dialog) return;
-    if(deck==draft) act(Action::CloseEditor);
+    if(deck==draft && draftCount==options.count) act(Action::CloseEditor);
     else confirm=Action::CloseEditor;
 }
 void App::act(Action action) {
@@ -196,6 +197,10 @@ void App::editor() {
     }
     ImGui::PopStyleColor(3);ImGui::PopStyleVar(2);ImGui::PopFont();ImGui::PopID();ImGui::End();
     if(!warning.empty()) fit(warning,800,697,974,56,25,2,alert);
+    else {
+        text("Số câu mỗi lượt",312,696,27,white,0);
+        draftCount=countSelector(draftCount,count,1288,696);
+    }
     line(312,728,1288,728,rgb(0x294374),1.5f);
     auto link=[&](float x,float w,const char* label,Action action) {
         bool over=hit(x,754,w,56);
@@ -213,7 +218,10 @@ void App::editor() {
             storage::write(path,draft);
             deck=storage::load(path);
             draft.clear();
+            bool changed=draftCount!=options.count;
+            options.count=draftCount;
             reset();
+            if(changed) storeOptions();
         } catch(const std::exception& e) { warning=e.what(); }
     }
 }

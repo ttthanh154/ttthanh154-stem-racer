@@ -9,6 +9,8 @@ void Race::start(const Deck& deck, Options opt) {
         std::mt19937 rng(std::random_device{}());
         std::shuffle(order.begin(), order.end(), rng);
     }
+    // Sample from the entire deck and only shorten this race's copy.
+    order.resize(roundSize(opt.count,int(order.size())));
     remaining=seconds=opt.seconds;
 }
 bool Race::submit(int target) {
