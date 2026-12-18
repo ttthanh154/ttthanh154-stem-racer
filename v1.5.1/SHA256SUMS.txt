@@ -1,0 +1,7 @@
+c3c54996a4e89d2986538577fe2411aa0b31de33de0369bbea36e23e9a274959  Xe-dua-Thong-thai-Ban-phim-Windows-x64.zip
+36e56325d17382cbcf3e40493f4e0918869a3cd27064b071aad1c3f18dcf9bad  Xe-dua-Thong-thai-Ban-phim-Linux-x64.tar.gz
+7f18e5c8ba234d76983aed3a0b835f3ec74bfd71863898e15915e385ec880a1c  Xe-dua-Thong-thai-Cu-chi-Windows-x64.zip
+5f44f1a5a29891608c6bbbe9f54223552a44a53a62e2fade303bf32bbcddb488  Xe-dua-Thong-thai-Cu-chi-Linux-x64.tar.gz
+9f90d9b472f26cd6f1da2a093a205733413b46df6c42371fa4765d226041aa7f  Xe-dua-Thong-thai-Source.zip
+6a51c410c9469e1e8592665c96dd71373613047934bade03d029bc136f3e1123  setup-ban-phim.exe
+b132a0fde2407bdb45da4707d8bc2b23499c53d4f00615610891f96760006528  setup-cu-chi.exe
