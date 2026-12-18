@@ -1,0 +1,30 @@
+name: Attach verified Giải đố “Trí lực” 1.4.0 · PY Talents packages
+on:
+  push:
+    branches: [downloads]
+    paths: ['.github/workflows/upload-v1.4.0.yml']
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.event.before == '414fa4765b79283d366450e474882034b2c5f956cdaf8d465dcca998d26f819c' && github.repository == 'ttthanh154/ttthanh154-stem-racer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify packages from this commit against the original checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in setup.exe Giai-do-Tri-luc-Windows-x64.zip Giai-do-Tri-luc-Linux-x64.tar.gz Giai-do-Tri-luc-Source.zip SHA256SUMS.txt; do
+            curl --retry 4 --retry-all-errors -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/v1.4.0/$file" -o "$file"
+          done
+          echo '0af6763e583f7600979183543d537a83a376f2d3336c9f88faecb56a4ab8ae40  SHA256SUMS.txt' | sha256sum --check -
+          sha256sum --check SHA256SUMS.txt
+      - name: Attach packages only to the matching empty draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/487313848" | jq -e '.draft and .tag_name == "v1.4.0" and .target_commitish == "c2dae249d3e7a6deb9a2c3996861a7316bdacc04c7ae85a1f1e6e25ae848b16e" and (.assets | length == 0)'
+          gh release upload v1.4.0 --repo "$GITHUB_REPOSITORY" setup.exe Giai-do-Tri-luc-Windows-x64.zip Giai-do-Tri-luc-Linux-x64.tar.gz Giai-do-Tri-luc-Source.zip SHA256SUMS.txt

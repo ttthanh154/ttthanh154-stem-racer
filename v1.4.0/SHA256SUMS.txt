@@ -1,0 +1,4 @@
+eba902c67bbb0fa1008925ab97c7acba31f4922e19bcaab9f38a33e4aa3de8ec  Giai-do-Tri-luc-Windows-x64.zip
+c30399d6602fcaeb72c9dd8c78d149577a1ba7b788a97d59d3f69548ce2b42a0  Giai-do-Tri-luc-Linux-x64.tar.gz
+bf3f97c0cf9ad3ef6b31ff4b8a0e3b9c637e0e361c2d066e02f79651e32a4a7a  Giai-do-Tri-luc-Source.zip
+d844d8b8839b0594b421a3b1782ea8d7fd308bd682f3d6c366c24a85dd39f8de  setup.exe
