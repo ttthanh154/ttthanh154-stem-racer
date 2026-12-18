@@ -1,19 +1,19 @@
-GIẢI ĐỐ “TRÍ LỰC” 1.4.0  •  PY TALENTS
+XE ĐUA “THÔNG THÁI” 1.4.1  •  PY TALENTS
 Đường đua trí tuệ cho một người chơi
 
 MỞ TRÒ CHƠI
 Trò chơi chạy ngoại tuyến, không cần webcam.
 
 • Windows 10/11 x64 — mở setup.exe để cài cho tài khoản hiện tại.
-  Mở Giải đố “Trí lực” từ Start Menu. Gỡ cài đặt trong Settings > Apps.
+  Mở Xe đua “Thông thái” trong Start > PY Talents. Gỡ cài đặt trong Settings > Apps.
   Bộ câu hỏi và thiết lập cá nhân vẫn được giữ khi gỡ ứng dụng.
-  Thư mục cài mặc định là %LOCALAPPDATA%\Programs\PY Talents\Giải đố “Trí lực”.
-  Nếu nâng cấp từ STEM Racer, bộ cài giữ nguyên thư mục đã cài,
-  bộ đề và cài đặt cũ. Bản Windows chưa có chữ ký số.
-• Nếu dùng bản Windows ZIP, giải nén toàn bộ rồi mở Giai-do-Tri-luc.exe.
+  Thư mục cài mặc định là %LOCALAPPDATA%\Programs\PY Talents\STEM Racer.
+  Khi nâng cấp, game giữ bộ đề và cài đặt cũ.
+  Bản Windows chưa có chữ ký số.
+• Nếu dùng bản Windows ZIP, giải nén toàn bộ rồi mở Xe-dua-Thong-thai.exe.
 • Linux x86-64 với glibc từ 2.34, ví dụ Ubuntu 22.04 trở lên — chạy
-  ./Giai-do-Tri-luc trong thư mục đã giải nén. Nếu quyền chạy bị mất,
-  dùng chmod +x Giai-do-Tri-luc rồi mở lại.
+  ./Xe-dua-Thong-thai trong thư mục đã giải nén. Nếu quyền chạy bị mất,
+  dùng chmod +x Xe-dua-Thong-thai rồi mở lại.
 
 Với các bản giải nén, giữ thư mục assets và thư viện SDL3 cạnh chương trình.
 

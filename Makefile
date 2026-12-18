@@ -11,11 +11,11 @@ ifeq ($(PLATFORM),windows)
   CROSS ?= x86_64-w64-mingw32-
   CXX = $(CROSS)g++
   LIBS = $(SDL)/win/libSDL3.dll.a -mwindows -static
-  APP = $(OUT)/Giai-do-Tri-luc.exe
+  APP = $(OUT)/Xe-dua-Thong-thai.exe
   RUNTIME = $(OUT)/SDL3.dll
   OBJECTS += $(OUT)/icon.o
 else
-  APP = $(OUT)/Giai-do-Tri-luc
+  APP = $(OUT)/Xe-dua-Thong-thai
   LIBS = $(SDL)/linux/libSDL3.so.0 -Wl,-rpath,'$$ORIGIN' -pthread
   RUNTIME = $(OUT)/libSDL3.so.0
 endif

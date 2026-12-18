@@ -1,4 +1,4 @@
-# Giải đố “Trí lực” 1.4.0 · PY Talents
+# Xe đua “Thông thái” 1.4.1 · PY Talents
 
 Đây là tên mới của **STEM Racer**. Người chơi lái xe robot bằng bàn phím để trả lời câu hỏi tiếng Việt trên Windows và Linux x64. Game dùng C++20, SDL3 và Dear ImGui. Xem [hướng dẫn chơi và soạn câu hỏi](HUONG-DAN.txt).
 
@@ -6,13 +6,13 @@
 
 ## Cài và chơi
 
-Bảng dưới đây áp dụng từ bản 1.4.0. Nếu tải từ [GitHub](https://github.com/ttthanh154/ttthanh154-stem-racer/releases), hãy kiểm tra số phiên bản trước khi tải.
+Bảng dưới đây áp dụng từ bản 1.4.1. Nếu tải từ [GitHub](https://github.com/ttthanh154/ttthanh154-stem-racer/releases), hãy kiểm tra số phiên bản trước khi tải.
 
 | Nền tảng | Tệp | Cách mở |
 | --- | --- | --- |
-| Windows 10/11 x64 | `setup.exe` | Chạy bộ cài, sau đó mở **Giải đố “Trí lực”** trong Start Menu. |
-| Windows x64, bản di động | `Giai-do-Tri-luc-Windows-x64.zip` | Giải nén toàn bộ rồi chạy `Giai-do-Tri-luc.exe`. |
-| Linux x86-64, glibc 2.34 trở lên | `Giai-do-Tri-luc-Linux-x64.tar.gz` | Giải nén rồi chạy `./Giai-do-Tri-luc` trong thư mục trò chơi. |
+| Windows 10/11 x64 | `setup.exe` | Chạy bộ cài, sau đó mở **Xe đua “Thông thái”** trong Start Menu. |
+| Windows x64, bản di động | `Xe-dua-Thong-thai-Windows-x64.zip` | Giải nén toàn bộ rồi chạy `Xe-dua-Thong-thai.exe`. |
+| Linux x86-64, glibc 2.34 trở lên | `Xe-dua-Thong-thai-Linux-x64.tar.gz` | Giải nén rồi chạy `./Xe-dua-Thong-thai` trong thư mục trò chơi. |
 
 Bộ cài Windows dành cho tài khoản hiện tại, chưa được ký số. Có thể so sánh mã SHA-256 trong `SHA256SUMS.txt` với kết quả của `Get-FileHash .\setup.exe -Algorithm SHA256` trong PowerShell. Khi gỡ ứng dụng, câu hỏi và thiết lập cá nhân vẫn được giữ.
 
@@ -48,7 +48,7 @@ Trong **Cài đặt**, chọn **15** và bật **Trộn thứ tự câu hỏi** 
 
 Nhấn **A / ←** để chọn làn trái, **W / ↑** để chọn làn giữa hoặc **D / →** để chọn làn phải. Có thể nhấp trực tiếp vào cổng. Xe sẽ giữ làn vừa chọn khi chuyển câu. Mỗi lần nhấn chốt một đáp án. Game có sẵn [10 câu STEM mẫu](assets/stem.json) và chạy ngoại tuyến.
 
-![Màn đua Giải đố “Trí lực” với ba cổng trả lời](docs/Duong-dua.png)
+![Màn đua Xe đua “Thông thái” với ba cổng trả lời](docs/Duong-dua.png)
 
 Mỗi câu trả lời đúng mang lại 100 điểm. Sai hoặc hết giờ mất một lượt. Khi hoàn thành các câu trong lượt đua với ít nhất 100 điểm và còn lượt, xe lao qua cổng đích và robot nhận cúp. Đúng tất cả các câu sẽ nhận danh hiệu **Vô địch**. Chọn **Bỏ qua** hoặc nhấn **Esc**, **Enter** hay phím cách để xem ngay kết quả.
 
@@ -74,7 +74,7 @@ Mở **Bộ câu hỏi** để sửa từng câu. Dùng hai mũi tên để chuy
 ]
 ```
 
-Bản 1.4.0 vẫn dùng thư mục dữ liệu của STEM Racer để đọc bộ đề và cài đặt cũ. Khi nâng cấp trên Windows, bộ cài thay lối tắt trong Start và giữ nguyên thư mục đã cài. Chọn **Tạo bộ mới** hoặc **Bộ mẫu** sẽ thay bản nháp. Game chỉ thay bộ đã lưu khi bạn chọn **Lưu và chơi**.
+Bản 1.4.1 vẫn dùng thư mục dữ liệu của STEM Racer để đọc bộ đề và cài đặt cũ. Trên Windows, game nằm ở `%LOCALAPPDATA%\Programs\PY Talents\STEM Racer`. Bản 1.4.1 sửa tên game trong bản 1.4.0 và tạo lối tắt mới trong Start → PY Talents. Chọn **Tạo bộ mới** hoặc **Bộ mẫu** sẽ thay bản nháp. Game chỉ thay bộ đã lưu khi bạn chọn **Lưu và chơi**.
 
 ## Biên dịch
 
@@ -83,14 +83,14 @@ Thư viện SDL3 x64 và các phụ thuộc C++ đi kèm trong `vendor`. Có th�
 ```sh
 make -j4
 make test
-./build/linux/Giai-do-Tri-luc
+./build/linux/Xe-dua-Thong-thai
 ```
 
 Bản Linux phát hành được biên dịch với Zig 0.14.1 làm trình điều khiển Clang để dùng được trên glibc 2.34 trở lên.
 
 ```sh
 make -j4 PLATFORM=portable CXX="zig c++ -target x86_64-linux-gnu.2.34 -mcpu=baseline" LINKFLAGS="-s -Wl,--gc-sections"
-SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy build/portable/Giai-do-Tri-luc --self-test
+SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy build/portable/Xe-dua-Thong-thai --self-test
 ```
 
 Để tạo bản Windows, thêm thư mục `bin` của LLVM-MinGW UCRT vào PATH và chạy lệnh sau. Bản phát hành dùng LLVM-MinGW 20251216. Bật chế độ mặc định hỗ trợ UTF-8 trong bộ công cụ.
@@ -99,7 +99,7 @@ SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy build/portable/Giai-do-Tri-luc --s
 make -j4 PLATFORM=windows
 ```
 
-Tệp chạy Windows nằm tại `build/windows/Giai-do-Tri-luc.exe`. Chép cả SDL3.dll và assets khi di chuyển.
+Tệp chạy Windows nằm tại `build/windows/Xe-dua-Thong-thai.exe`. Chép cả SDL3.dll và assets khi di chuyển.
 
 ## Đóng gói
 

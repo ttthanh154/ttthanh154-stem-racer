@@ -55,7 +55,7 @@ int App::runTests(const fs::path& path) {
         if(!ok) throw std::runtime_error(s);
         ++checks;
     };
-    check(string(SDL_GetWindowTitle(win))=="Giải đố “Trí lực”  |  PY Talents","Vietnamese window title");
+    check(string(SDL_GetWindowTitle(win))=="Xe đua “Thông thái”  |  PY Talents","Vietnamese window title");
     check(deck.size()==10,"Sample deck");
     auto& io=ImGui::GetIO();
     auto click=[&](float x,float y){

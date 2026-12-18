@@ -12,16 +12,15 @@ const spark=(x,y,r=1)=>'<g transform="translate('+x+' '+y+') scale('+r+')" fill=
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const mirror= (w,s)=>s+'<g transform="translate('+w+' 0) scale(-1 1)">'+s+'</g>'
 const checks=(x,y,s,rows,cols)=>'<g transform="translate('+x+' '+y+') skewX(-20)">'+repeat(rows,j=>repeat(cols,i=>'<rect x="'+s*i+'" y="'+s*j+'" width="'+s+'" height="'+s+'" fill="'+((i+j)%2?'#00184b':'#fff')+'"/>'))+'</g>'
-// The two lines have independent baselines to clear the stacked accents
-// over ĐỐ and the dot under Ự, including at the small in-race size.
+// Fit the longer second line under the flag without clipping the accents.
 draw('title',320,170,`
 <defs>${glow}${color('w',['#fff','#fff','#d8f6ff','#83d7ff'])}${color('y',['#fff6a5','#ffe635','#ffca00','#ff8600'])}</defs>
 <g transform="rotate(-3 160 85)">
 ${checks(237,31,13,4,6)}<path fill="#073888" d="M25 65 L270 63 L233 129 L12 131 L41 114 L1 110 L67 100Z"/>
-<path fill="#17dbff" d="M36 31 H155 L108 79 H7L59 68 H18L72 56 H8L91 48Z"/>
-${[['GIẢI ĐỐ',44,76,56,1.12,'w'],['“TRÍ LỰC”',12,138,61,1.04,'y']].map(([word,x,y,f,sx,id])=>`<g transform="translate(${x} ${y}) scale(${sx} 1)" font-family="Exo 2" font-style="italic" font-weight="900" font-size="${f}" letter-spacing="-1" stroke-linejoin="round">
+<path fill="#17dbff" d="M36 31 H103 L89 79 H7L59 68 H18L72 56 H8L91 48Z"/>
+${[['XE ĐUA',42,72,77,.84,'w'],['“THÔNG THÁI”',10,147,66,.68,'y']].map(([word,x,y,f,sx,id])=>`<g transform="translate(${x} ${y}) scale(${sx} 1)" font-family="Exo 2" font-style="italic" font-weight="900" font-size="${f}" letter-spacing="-1" stroke-linejoin="round">
 ${[[7,12,'#041641'],[3,12,'#051847'],[0,10,'#04236a'],[0,3,id=='y'?'#ff8d00':'#008aff'],[0,0,'url(#'+id+')']].map(([dy,t,c])=>`<text x="0" y="${dy}" stroke="${c}" stroke-width="${t}" fill="${c}">${word}</text>`).join('')}</g>`).join('')}
-${spark(88,36,.6)}${spark(197,96,.5)}</g>`,2.5)
+${spark(94,18,.6)}${spark(196,101,.45)}</g>`,2.5)
 const hex='M91 28H909 Q934 28 946 47 L982 108 Q990 123 979 140 L957 170 Q946 185 925 185 H75 Q54 185 43 170 L21 140 Q10 123 18 108 L54 47 Q66 28 91 28Z'
 draw('question',1000,210,`
 <defs>${glow}${color('rim',['#e3ffff','#03ecff','#027ae8','#2cdcff','#beffff'])}
