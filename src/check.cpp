@@ -29,6 +29,9 @@ Detection example(Pose pose) {
 #endif
 
 int App::runTests(const fs::path& path) {
+    // The scripted editor and race below use the sample deck's authored order.
+    if(!options.shuffle) throw std::runtime_error("New installs should shuffle by default");
+    options.shuffle=false;
     SDL_SetWindowSize(win,1600,900);
     if(!path.empty()) fs::create_directories(path);
     auto snap=[&](string name) {
@@ -54,10 +57,8 @@ int App::runTests(const fs::path& path) {
     auto sample=[&](Pose pose,int frames) {
         for(int i=0;i<frames;i++) {
             captureTime+=50'000'000;
-            Mode mode=panel==Panel::Camera?Mode::Setup:
-                      panel==Panel::None && game.stage==Stage::Running?Mode::Race:Mode::Wait;
             motion.person=example(pose);
-            motionInput(motion.hold.feed(classify(motion.person,options.reverseCamera),captureTime,mode));
+            motionInput(motion.hold.feed(classify(motion.person,options.reverseCamera),captureTime,gestureMode()));
         }
     };
     auto ready=[&](){sample(Pose::Rest,4);beginRace();};
@@ -129,6 +130,41 @@ int App::runTests(const fs::path& path) {
     check(classify(weak)==Pose::Unclear,"Reject a single raised arm");
     weak=example(Pose::Left);weak.right.wrist={};
     check(classify(weak)==Pose::Left,"Resting wrist below frame");
+    for(auto side:{Pose::Left,Pose::Right}) {
+        auto slim=example(Pose::Rest);
+        slim.left.shoulder.x=340;slim.right.shoulder.x=300;
+        Arm& active=side==Pose::Left?slim.left:slim.right;
+        Arm& resting=side==Pose::Left?slim.right:slim.left;
+        float s=active.shoulder.x, sign=side==Pose::Left?1.f:-1.f;
+        active.elbow={s+sign*33,180,.93f};
+        active.wrist={s+sign*75,142,.53f};
+        resting.elbow={};
+        resting.wrist={resting.shoulder.x,238,.93f};
+        check(classify(slim)==side,"Narrow shoulders, bent elbow, weaker wrist and occluded resting elbow");
+        active.elbow.confidence=.48f;
+        check(classify(slim)==Pose::Unclear,"Two weak joints cannot authorize a lane");
+        active.elbow.confidence=1;
+        active.wrist.y=91;
+        check(classify(slim)==Pose::Unclear,"One raised diagonal arm is not horizontal");
+        active.wrist={};
+        check(classify(slim)==Pose::Unclear,"Wrist outside the frame is not a lane");
+
+        GestureHold jitter;
+        Uint64 t=0;
+        auto framePose=[&](Pose pose){return jitter.feed(pose,t+=50'000'000,Mode::Race);};
+        for(int i=0;i<9;++i) framePose(side);
+        const float frozen=jitter.progress;
+        check(framePose(Pose::Unclear)<0 && framePose(side)<0 && jitter.progress==frozen,
+              "A single weak frame earns no time but keeps the hold");
+        check(framePose(side)<0 && framePose(side)==int(side),"Only fresh evidence completes a hold");
+        jitter.clear();
+        for(int i=0;i<10;++i) framePose(side);
+        for(int i=0;i<4;++i) framePose(Pose::Unclear);
+        check(framePose(side)<0 && jitter.progress==0,"Long uncertainty cancels a pending lane");
+        for(int i=0;i<7;++i) framePose(side);
+        framePose(Pose::Unclear);
+        check(framePose(Pose::Up)<0 && jitter.progress==0,"Changing pose after jitter starts from zero");
+    }
     check(classify(example(Pose::Left),true)==Pose::Right &&
           classify(example(Pose::Right),true)==Pose::Left &&
           classify(example(Pose::Up),true)==Pose::Up,"Mirrored camera correction");
@@ -194,13 +230,59 @@ int App::runTests(const fs::path& path) {
     snap("noCamera");
     motion.problem.clear();
     motion.device="USB Camera";
-    sample(Pose::Left,15);snap("camera");
-    check(panel==Panel::Camera && motion.hold.pose==Pose::Left,"Test arms before launch");
+    sample(Pose::Right,11);
+    click(876,765);
+    check(panel==Panel::None && game.stage==Stage::Countdown && motion.hold.release &&
+          testedLanes.none(),"Explicit skip discards practice input");
+    update(Race::countdown);sample(Pose::Right,12);
+    check(game.picked==-1,"Skipped practice pose cannot answer");
+    panel=Panel::Camera;
+    motion.hold.clear();
+    sample(Pose::Up,21);
+    check(panel==Panel::None && game.remaining==30 && game.picked==-1,"Resume needs no second practice");
+    reset();
+    check(gestureMode()==Mode::Practice && testedLanes.none(),"Every new race offers a fresh test");
+    click(478,577);
+    sample(Pose::Up,34);
+    check(panel==Panel::Camera && !options.showCamera && testedLanes.count()==1 && testedLanes[1],
+          "Hidden video still tests the middle lane even past the old launch time");
+    click(478,577);
+    check(options.showCamera && testedLanes[1],"Restoring the preview keeps checks");
+    sample(Pose::Rest,4);
+    sample(Pose::Up,12);
+    check(testedLanes.count()==1,"Repeat cannot complete a different lane");
+    sample(Pose::Rest,4);
+    sample(Pose::Left,10);
+    check(testedLanes.count()==1 && motion.hold.progress>.8f,"Live lane precedes confirmation");
+    sample(Pose::Missing,1);
+    check(!motion.ready() && !motion.hold.progress && testedLanes[1],"Lost player cancels only partial progress");
+    sample(Pose::Unclear,16);
+    check(testedLanes.count()==1,"Ambiguous arms cannot pass practice");
+    sample(Pose::Left,11);snap("camera");
+    SDL_SetWindowSize(win,800,450);snap("cameraSmall");
+    SDL_SetWindowSize(win,1600,900);
+    check(panel==Panel::Camera && testedLanes[0] && motion.hold.pose==Pose::Left,"Left confirmed in half a second");
     click(718,573);sample(Pose::Left,3);
-    check(options.reverseCamera && motion.hold.pose==Pose::Right,"Switch input mirror");
+    check(options.reverseCamera && testedLanes.none() && motion.hold.pose==Pose::Right,"Re-test mirrored input");
+    sample(Pose::Left,8);
+    check(testedLanes[2] && testedLanes.count()==1,"Mirrored test matches the answering lane");
     click(718,573);
+    sample(Pose::Right,11);
+    click(1331,573);
+    check(testedLanes.none() && !motion.hold.progress,"Retry clears checks and partial holds");
+    sample(Pose::Right,11);
+    sample(Pose::Left,12);
+    check(!testedLanes[0] && motion.hold.release,"Lower arms between tests like on track");
+    sample(Pose::Rest,4);sample(Pose::Left,11);
+    sample(Pose::Rest,4);sample(Pose::Up,40);
+    update(45);snap("cameraDone");
+    check(testedLanes.all() && panel==Panel::Camera && game.time==0 && game.remaining==30 &&
+          game.score==0 && game.lives==3 && game.picked==-1,"No launch, timer or scoring from practice");
+    sample(Pose::Missing,10);sample(Pose::Up,22);
+    check(panel==Panel::Camera && motion.hold.release,"Losing sight is not lowering arms");
+    sample(Pose::Rest,4);
     sample(Pose::Up,20);
-    check(panel==Panel::Camera,"Full one second for hands-free start");
+    check(panel==Panel::Camera && !motion.hold.release,"Full new second for hands-free start");
     sample(Pose::Up,1);
 #endif
     check(panel==Panel::None && game.stage==Stage::Countdown && game.remaining==30,"Start grid uses new settings");
@@ -507,7 +589,41 @@ int App::runTests(const fs::path& path) {
         bank.push_back(q);
     }
     storage::write(testFile,bank);
+    {
+        const auto log=home/"shuffle.json";
+        auto history=storage::history(log,bank);
+        bool unique=true, different=true;
+        std::array<bool,137> seen{};
+        int total=0;
+        for(int i=0;i<40;++i) {
+            Race race;
+            race.start(bank,Options{15,true,true,15},history);
+            for(int j=0;j<15;++j) {
+                int id=race.source.at(j);
+                unique &= !seen.at(id) && race.order[j]==bank.at(id);
+                different &= std::find(history.previous.begin(),history.previous.end(),id)==history.previous.end();
+                seen[id]=true;
+                if(++total%137==0) seen.fill(false);
+            }
+            history.record(race.source,15);
+            if(i==8) {
+                storage::write(log,history);
+                history=storage::history(log,bank);
+                check(history.cycle.size()==135,"Keep the two unseen questions across a restart");
+            }
+        }
+        check(unique && different,"No duplicates per cycle or between consecutive 15-question rounds");
+        auto alternate=bank;
+        std::swap(alternate[0],alternate[1]);
+        check(storage::history(log,alternate).cycle.empty(),"Invalidate stored positions after deck changes");
+        std::ofstream(log)<<"{\"deck\":"<<history.deckId<<",\"cycle\":[999],\"previous\":[0]}";
+        check(storage::history(log,bank).cycle.empty(),"Ignore invalid history indices");
+        fs::remove(log);
+    }
     goHome();openEditor();loadDraft(testFile);update(4);
+    click(644,696);
+    check(draftShuffle && !options.shuffle,"Editor shuffle is local until Save and play");
+    click(644,696);
     click(1115,696);
     check(draftCount==15 && !options.count && draft==bank,"Limit is local to the draft");
     snap("deckLimit");
@@ -523,6 +639,14 @@ int App::runTests(const fs::path& path) {
     key(SDLK_ESCAPE);check(game.order.size()==15 && panel==Panel::None,"Resume original selection");
     key(SDLK_ESCAPE);click(790,617);
     check(game.order.size()==20 && game.stage==Stage::Countdown,"New limit on restart");
+    reset();
+    check(!fs::exists(home/"shuffle.json"),"Cancelling at camera or lights consumes no questions");
+    ready();update(Race::countdown);
+    auto first=game.question();
+    reset();
+    check(history.cycle.size()==1 && history.previous.size()==1 &&
+          std::find(game.order.begin(),game.order.end(),first)==game.order.end(),
+          "Retry records only the displayed question and avoids it");
     bool outside=false;
     for(auto it=game.order.begin();it!=game.order.end();++it){
         auto match=std::find(bank.begin(),bank.end(),*it);
@@ -555,6 +679,7 @@ int App::runTests(const fs::path& path) {
     testRace.start(bank,Options{15,true,false,1});
     check(testRace.order.size()==1 && testRace.question()==bank[0],"Minimum race length");
     fs::remove(home/"questions.json");fs::remove(opts); fs::remove(testFile);
+    fs::remove(home/"shuffle.json");
     deck=saved;
     start();chooseLane(0);update(3);
     check(panel==Panel::Result && game.score==0 && game.lives==2,"No award on empty score");

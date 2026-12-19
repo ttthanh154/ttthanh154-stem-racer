@@ -21,7 +21,7 @@ CRCCheck on
 !define DIR "$LOCALAPPDATA\Programs\PY Talents\STEM Racer Motion"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\PYTalents.STEMRacer.Motion"
 !define INTRO "Bản cử chỉ cần camera để nhận diện hai tay."
-!define PLAY "Đưa tay trái hoặc tay phải sang ngang để rẽ. Giơ cả hai tay lên để đi giữa."
+!define PLAY "Chọn Chơi ngay để thử camera. Giữ từng động tác trong 0,5 giây đến khi có dấu tích rồi hạ cả hai tay."
 !endif
 !searchparse /file "src/identity.h" '#define GAME_VERSION "' VERSION '"'
 Name "${GAME_TITLE}"

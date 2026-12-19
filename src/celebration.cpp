@@ -215,6 +215,7 @@ void wipe(App& a,float t) {
 }
 
 void App::finishRace() {
+    rememberQuestions();
     if(!game.earnedFinish()) {
         panel=Panel::Result;
         sound(Sound::Loss);

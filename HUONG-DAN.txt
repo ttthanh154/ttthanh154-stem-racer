@@ -1,4 +1,4 @@
-XE ĐUA “THÔNG THÁI” 1.5.1  •  PY TALENTS
+XE ĐUA “THÔNG THÁI” 1.5.3  •  PY TALENTS
 Đường đua trí tuệ cho một người chơi
 
 MỞ TRÒ CHƠI
@@ -39,11 +39,17 @@ SỐ CÂU MỖI LƯỢT
 • Chọn nhanh 10, 15 hoặc 20 câu với bộ đề lớn. Các nút thay đổi theo
   số câu có sẵn. Dùng − và + để chỉnh từng câu hoặc giữ nút để chỉnh
   liên tục. Trong Cài đặt và Tạm dừng, có thể dùng phím ← và →.
-• Ví dụ, chọn 15 và bật Trộn thứ tự câu hỏi để lấy ngẫu nhiên 15 câu
-  trong bộ 137 câu. Tắt trộn để lấy 15 câu đầu. Mỗi mục chỉ được lấy
-  một lần trong lượt. Nếu đề có ít câu hơn, game dùng cả bộ.
-• Bạn cũng có thể chọn số câu trong Bộ câu hỏi trước khi nhấn Lưu
-  và chơi. Lưu hoặc xuất tệp luôn giữ toàn bộ câu hỏi.
+• Vào Bộ câu hỏi, chọn số câu, đặt Trộn câu ở trạng thái Bật rồi nhấn
+  Lưu và chơi. Bạn cũng có thể bật Trộn thứ tự câu hỏi trong Cài đặt.
+  Máy cài mới mặc định bật trộn. Khi nâng cấp, game giữ lựa chọn đã lưu.
+• Khi bật trộn, game rút ngẫu nhiên từ các câu chưa xuất hiện. Nếu đã chơi
+  hết 9 lượt, mỗi lượt 15 câu trong bộ 137 câu, lượt thứ 10 sẽ bắt đầu
+  bằng 2 câu còn lại rồi rút tiếp 13 câu từ vòng mới.
+• Khi chơi lại hoặc thoát bình thường, game nhớ các câu đã hiện, kể cả
+  khi dừng giữa lượt. Đổi nội dung đề sẽ bắt đầu vòng mới. Mỗi mục chỉ
+  xuất hiện một lần trong cùng lượt. Tắt trộn để chơi từ đầu theo thứ tự.
+• Lưu và xuất tệp luôn giữ toàn bộ đề. Nếu đề ngắn hơn số câu đã chọn,
+  game dùng cả bộ.
 
 BẢN BÀN PHÍM
 Sau khi đếm ngược, bấm một lần để chốt đáp án.
@@ -56,10 +62,18 @@ BẢN CỬ CHỈ
 THỬ CAMERA VÀ XUẤT PHÁT
 • Đứng một mình, nhìn thẳng vào camera. Lùi lại để camera thấy đầu, vai,
   khuỷu tay và cổ tay khi dang ngang hoặc giơ lên. Không cần thấy bàn chân.
-• Nếu có nhiều camera, bấm Đổi camera để chuyển sang thiết bị kế tiếp.
-  Thử đưa tay trái ngang vai. Nếu cổng C sáng, bấm Đảo trái / phải.
-• Giơ cả hai tay cao trong 1 giây hoặc bấm Bắt đầu. Hạ hai tay trong lúc
-  đếm 3 – 2 – 1. Đồng hồ làm bài bắt đầu khi xuất hiện câu hỏi.
+• Chọn Chơi ngay. Ở màn Thử camera, thử 3 động tác bên dưới theo thứ tự
+  tùy ý. Tên làn và cổng sáng cho biết game đang nhận động tác nào.
+• Nếu game báo tay trái hoặc phải chưa rõ, kiểm tra xem khuỷu tay và
+  cổ tay bên đó có ra ngoài khung hình không. Nên đứng ở nơi có ánh
+  sáng từ phía trước và chọn nền tương phản với áo.
+• Giữ mỗi động tác 0,5 giây đến khi có dấu tích, rồi hạ cả hai tay.
+  Trong lúc thử, đồng hồ và điểm số giữ nguyên. Bấm Thử lại để tập lại.
+• Nếu dang tay trái mà cổng C sáng, bấm Đảo trái / phải. Chọn Đổi camera
+  để chuyển thiết bị. Sau khi đổi camera hoặc đảo hướng, thử lại cả 3 làn.
+• Khi đã thử đủ 3/3, hạ hai tay rồi giơ lại qua đầu trong 1 giây hoặc
+  bấm Bắt đầu đua. Nếu đã quen, bấm Bỏ qua và đua khi camera thấy bạn.
+• Hạ hai tay khi đếm 3 – 2 – 1. Đồng hồ bắt đầu khi câu hỏi xuất hiện.
 
 CHỌN LÀN BẰNG TAY
     A  Trái    Dang tay trái ngang vai, hạ tay phải.

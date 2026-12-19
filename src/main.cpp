@@ -63,6 +63,7 @@ void App::init(bool headless) {
     }
 }
 void App::shutdown() {
+    rememberQuestions();
     stopInput();
     audio.close();
     for(auto& [key,t]:textures) SDL_DestroyTexture(t);
@@ -77,15 +78,26 @@ void App::storeOptions() {
     try { storage::write(home/"options.json",options); }
     catch(const std::exception& e) {notify(e.what());}
 }
+void App::rememberQuestions() {
+    // A cancel on the camera screen or countdown hasn't shown a question.
+    // Saving once per run also keeps disk I/O out of the driving loop.
+    if(game.source.empty() || game.stage==Stage::Countdown || game.stage==Stage::Ready) return;
+    history.record(game.source,game.current+1);
+    game.source.clear();
+    try { storage::write(home/"shuffle.json",history); }
+    catch(const std::exception&) {notify("Không lưu được lịch sử trộn câu hỏi.");}
+}
 void App::reset() {
+    toast=0;
+    rememberQuestions();
     finishTime=0;
-    game.start(deck,options);
+    if(options.shuffle) history=storage::history(home/"shuffle.json",deck);
+    game.start(deck,options,history);
     game.grid();
     arrival=0;
     resetInput();
     previous=Panel::None;
     confirm=Action::None;
-    toast=0;
 }
 void App::togglePause() {
     if(panel==Panel::Pause) panel=Panel::None;
@@ -104,7 +116,7 @@ void App::event(SDL_Event& e) {
         case SDL_EVENT_QUIT:
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
             if(dialog) break;
-            if(panel==Panel::Editor && (draft!=deck || draftCount!=options.count)) closeEditor();
+            if(panel==Panel::Editor && draftChanged()) closeEditor();
             else running=false;
             break;
         case SDL_EVENT_WINDOW_MINIMIZED:

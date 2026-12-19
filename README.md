@@ -1,11 +1,13 @@
-# Xe đua “Thông thái” 1.5.1 · PY Talents
+# Xe đua “Thông thái” · PY Talents
 
 Chọn một trong hai cách điều khiển xe robot. Có thể cài cả hai phiên bản trên cùng máy. Hai bản dùng chung bộ đề và thiết lập của tài khoản hiện tại.
 
-| Phiên bản | Windows 10/11 x64 | Linux x64 | Chọn làn |
+**Bản 1.5.3** ghi nhớ các câu đã xuất hiện khi bật trộn ở cả hai phiên bản. Bản Cử chỉ cải thiện nhận diện tay dang ngang và báo bên tay nào chưa rõ trên màn [Thử camera](#lái-xe-bằng-cử-chỉ). Đóng game và chạy bộ cài 1.5.3 tương ứng để nâng cấp. Game giữ nguyên bộ đề và thiết lập cũ.
+
+| Bản trên GitHub (1.5.3) | Windows 10/11 x64 | Linux x64 | Chọn làn |
 | --- | --- | --- | --- |
-| **Bàn phím** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/setup-ban-phim.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/Xe-dua-Thong-thai-Ban-phim-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/Xe-dua-Thong-thai-Ban-phim-Linux-x64.tar.gz) | A / W / D hoặc ← / ↑ / → |
-| **Cử chỉ** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/setup-cu-chi.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/Xe-dua-Thong-thai-Cu-chi-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/Xe-dua-Thong-thai-Cu-chi-Linux-x64.tar.gz) | Tay trái ngang vai / hai tay giơ cao / tay phải ngang vai |
+| **Bàn phím** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/setup-ban-phim.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/Xe-dua-Thong-thai-Ban-phim-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/Xe-dua-Thong-thai-Ban-phim-Linux-x64.tar.gz?download=1) | A / W / D hoặc ← / ↑ / → |
+| **Cử chỉ** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/setup-cu-chi.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/Xe-dua-Thong-thai-Cu-chi-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/Xe-dua-Thong-thai-Cu-chi-Linux-x64.tar.gz?download=1) | Tay trái ngang vai / hai tay giơ cao / tay phải ngang vai |
 
 ![Robot PY Talents trên bục vô địch](docs/Vo-dich.png)
 
@@ -15,7 +17,7 @@ Chọn một trong hai cách điều khiển xe robot. Có thể cài cả hai p
 - **Bản giải nén** — Giải nén từng gói vào thư mục riêng. Mở `Xe-dua-Thong-thai.exe` trên Windows hoặc chạy `./Xe-dua-Thong-thai` trên Linux x86-64 với glibc 2.34 trở lên.
 - **Bản Cử chỉ** cần webcam, camera USB hoặc camera ảo mà máy tính nhận được. Trên Windows, cài [Microsoft Visual C++ x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) nếu bộ cài báo thiếu thư viện.
 
-Bộ cài Windows dành cho tài khoản hiện tại, chưa ký số. Dùng PowerShell, chẳng hạn `Get-FileHash .\setup-ban-phim.exe -Algorithm SHA256`, để so với [SHA256SUMS.txt](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.1/SHA256SUMS.txt). Xem [hướng dẫn chơi và soạn bộ đề](HUONG-DAN.txt).
+Bộ cài Windows dành cho tài khoản hiện tại, chưa ký số. Dùng PowerShell, chẳng hạn `Get-FileHash .\setup-ban-phim.exe -Algorithm SHA256`, để so với `SHA256SUMS.txt` cùng phiên bản. Xem [hướng dẫn chơi và soạn bộ đề](HUONG-DAN.txt).
 
 ## Menu chính
 
@@ -32,7 +34,11 @@ Trong lượt đua, nhấn **Esc** để tạm dừng. Chọn **Menu chính** v�
 
 ## Số câu mỗi lượt
 
-Trong **Cài đặt**, chọn **15** và bật **Trộn thứ tự câu hỏi** để chơi 15 câu ngẫu nhiên trong bộ 137 câu. Trò chơi chọn từ toàn bộ đề và chỉ lấy mỗi mục một lần trong lượt. Tắt trộn để chơi 15 câu đầu theo thứ tự đã soạn.
+Trong **Bộ câu hỏi**, chọn **15**, đặt **Trộn câu** ở trạng thái **Bật** rồi nhấn **Lưu và chơi**. Bạn cũng có thể bật **Trộn thứ tự câu hỏi** trong **Cài đặt**. Trộn mặc định bật khi cài mới. Khi nâng cấp, game giữ thiết lập đã lưu. Tắt trộn để chơi 15 câu đầu theo thứ tự đã soạn.
+
+Với bộ 137 câu, sau 9 lượt đủ 15 câu, bạn đã gặp 135 câu khác nhau. Lượt thứ 10 bắt đầu với 2 câu còn lại rồi rút ngẫu nhiên 13 câu từ vòng mới. Một mục chỉ xuất hiện một lần trong mỗi lượt. Game tránh lặp câu của lượt liền trước nếu còn đủ câu khác.
+
+Khi bật trộn, game ghi các vị trí câu đã hiện vào `shuffle.json` lúc kết thúc, chơi lại, về menu hoặc thoát bình thường. Bạn có thể dừng sớm mà vẫn giữ những câu chưa hiện cho lần sau. Hủy ở màn thử camera hoặc đếm ngược không làm mất câu. Thay đổi nội dung hoặc thứ tự trong bộ đề sẽ bắt đầu vòng mới. File đề và đáp án gốc được giữ nguyên.
 
 ![Chọn ngẫu nhiên 15 trong 137 câu](docs/Cai-dat.png)
 
@@ -59,7 +65,11 @@ Chọn làn trái bằng **A / ←**, làn giữa bằng **W / ↑**, làn phả
 | Giơ cả hai tay lên trên đầu | B | Giữa |
 | Đưa tay phải ngang vai, hạ tay trái | C | Phải |
 
-Giơ cả hai tay trong **1 giây** hoặc bấm **Bắt đầu** để xuất phát. Hạ hai tay trong lúc đếm ngược. Khi câu hỏi xuất hiện, giữ cử chỉ **0,5 giây** đến khi vòng tròn sáng đầy. Hạ cả hai tay sau mỗi lần chọn. Xe giữ làn vừa chọn trong lúc chờ câu tiếp theo. Chỉ cử chỉ mới chọn được đáp án.
+1. Chọn **Chơi ngay** để vào màn **Thử camera**. Thử các động tác theo thứ tự tùy ý. Tên làn và cổng sáng cho biết game đang nhận động tác nào, kể cả khi ẩn video. Nếu game báo một tay chưa rõ, kiểm tra khuỷu tay và cổ tay bên đó trong hình. Nên chiếu sáng từ phía trước và chọn nền tương phản với áo.
+2. Giữ mỗi động tác **0,5 giây** đến khi cổng có dấu tích. Hạ cả hai tay rồi thử làn tiếp theo. Đồng hồ và điểm số giữ nguyên. **Thử lại**, **Đổi camera** và **Đảo trái / phải** đều xóa các dấu tích để bạn kiểm tra từ đầu.
+3. Khi đủ **3/3**, hạ hai tay rồi giơ lại qua đầu trong **1 giây** hoặc bấm **Bắt đầu đua**. Nếu đã quen, bạn có thể bấm **Bỏ qua và đua** ngay khi camera nhận ra bạn.
+
+Hạ hai tay trong lúc đếm ngược. Khi câu hỏi xuất hiện, giữ cử chỉ **0,5 giây** đến khi vòng tròn sáng đầy. Hạ cả hai tay sau mỗi lần chọn. Xe giữ làn vừa chọn trong lúc chờ câu tiếp theo. Chỉ cử chỉ mới chọn được đáp án.
 
 Bấm khung hình góc dưới bên trái để ẩn. Bấm **Hiện** để mở lại. Game vẫn nhận cử chỉ khi ẩn và ghi nhớ thiết lập. Khi tạm dừng, vào trình soạn, về menu hoặc kết thúc, game đóng camera. Nếu camera bị ngắt, đồng hồ tạm dừng. Chọn **Thử lại** hoặc **Đổi camera**, rồi giơ hai tay hoặc bấm **Tiếp tục**.
 
@@ -129,7 +139,7 @@ Khi đã biên dịch cả hai bản trên cả hai nền tảng, chạy `bash s
 
 ## Kiểm tra
 
-Dùng `bash tests/webcam.sh` trên Linux để kiểm tra quyền camera, mất kết nối, chuyển đổi định dạng và giải mã MJPEG với thiết bị mô phỏng. `--self-test` của bản Cử chỉ nạp hai mô hình, xử lý khung hình trống, thử các tọa độ khớp tay dựng sẵn, kiểm tra thời gian giữ và hạ tay, ẩn hình và khóa phím chọn làn. Hai bài kiểm tra này không mở webcam vật lý.
+Dùng `bash tests/webcam.sh` trên Linux để kiểm tra quyền camera, mất kết nối, chuyển đổi định dạng và giải mã MJPEG với thiết bị mô phỏng. `--self-test` của bản Cử chỉ nạp hai mô hình, xử lý khung hình trống, thử các tọa độ khớp tay dựng sẵn, kiểm tra từng làn, cử chỉ lặp lại, mất dấu người chơi, đảo hướng, ẩn video, bỏ qua phần thử và khóa phím chọn làn. Trường hợp giơ hai tay để thử làn giữa được kiểm tra cả ở đầu và cuối lượt thử. Hai bài kiểm tra này không mở webcam vật lý.
 
 Tham số `--self-test` mở cửa sổ ẩn, dùng thư mục tạm và kiểm tra menu chính, cài đặt, luồng chơi, camera, góc chiếu khi đổi làn, trình soạn câu hỏi, lưu dữ liệu và âm thanh. Có thể thêm tên thư mục để lưu ảnh BMP. Đặt `STEM_TEST_GPU=1` để SDL chọn trình kết xuất thay cho chế độ phần mềm. Các bài kiểm tra bao gồm giới hạn và trộn câu trên bộ 137 mục, đếm ngược ở nhiều tần số khung hình, chấm điểm, trao cúp, bỏ qua hoạt cảnh, nhập và xuất tệp JSON, hủy thao tác và xác nhận ghi đè.
 

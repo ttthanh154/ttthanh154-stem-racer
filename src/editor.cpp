@@ -18,6 +18,7 @@ void App::openEditor() {
     warning.clear();
     draft=deck;
     draftCount=options.count;
+    draftShuffle=options.shuffle;
     imported.clear();
     filePath.clear();
     confirm=Action::None;
@@ -25,7 +26,7 @@ void App::openEditor() {
 }
 void App::closeEditor() {
     if(dialog) return;
-    if(deck==draft && draftCount==options.count) act(Action::CloseEditor);
+    if(!draftChanged()) act(Action::CloseEditor);
     else confirm=Action::CloseEditor;
 }
 void App::act(Action action) {
@@ -199,6 +200,8 @@ void App::editor() {
     if(!warning.empty()) fit(warning,800,697,974,56,25,2,alert);
     else {
         text("Số câu mỗi lượt",312,696,27,white,0);
+        if(button(draftShuffle?"Trộn câu  •  Bật":"Trộn câu  •  Tắt",542,673,235,46,draftShuffle))
+            draftShuffle=!draftShuffle;
         draftCount=countSelector(draftCount,count,1288,696);
     }
     line(312,728,1288,728,rgb(0x294374),1.5f);
@@ -218,8 +221,9 @@ void App::editor() {
             storage::write(path,draft);
             deck=storage::load(path);
             draft.clear();
-            bool changed=draftCount!=options.count;
+            bool changed=draftCount!=options.count || draftShuffle!=options.shuffle;
             options.count=draftCount;
+            options.shuffle=draftShuffle;
             reset();
             if(changed) storeOptions();
         } catch(const std::exception& e) { warning=e.what(); }

@@ -6,9 +6,15 @@ webcam.cpp lấy tối đa khoảng 20 ảnh mỗi giây qua SDL3. tracker.cpp g
 
 detector.cpp tìm người, ưu tiên người gần vị trí trước và lấy vùng hình vuông có khoảng trống trên đầu. Mô hình thứ hai trả về vị trí mũi, vai, khuỷu tay và cổ tay. Game đo khoảng cách theo bề ngang hai vai bằng pixel ảnh gốc để tránh sai lệch khi đổi tỉ lệ camera. Game lật hình xem trước như gương. Tùy chọn đảo trái và phải thay đổi đồng thời khung hình và cách gán hai làn ngoài.
 
-gestures.cpp nhận hai tay giơ cao hoặc một tay dang ngang với tay còn lại hạ xuống. Khung hình mất người, cổ tay đang giơ bị khuất, hai tay cùng dang ngang hoặc tư thế không rõ sẽ không chốt đáp án. Cổ tay đang thả có thể ở ngoài khung hình nếu vẫn thấy khuỷu tay hạ xuống. Không dùng chân hay vị trí đứng để chọn làn.
+Khi ảnh có độ tương phản thấp, game dùng phân bố độ sáng để điều chỉnh ảnh đầu vào của hai mô hình trong bước thu phóng. Hình xem trước giữ nguyên màu. Nếu mô hình tìm người bỏ sót một vài khung, game chỉ dùng lại vùng cắt gần nhất trong tối đa 200 mili giây. Mô hình tư thế vẫn phải tìm các khớp từ ảnh hiện tại.
 
-Trước khi đua, giơ hai tay trong 1 giây để bắt đầu. Trong trận, giữ động tác 0,5 giây rồi hạ cả hai tay ít nhất 0,12 giây. Game đo bằng thời gian thu ảnh. Khung trùng không cộng thời gian. Nếu hình bị trễ hơn 350 mili giây, game hủy tiến độ chọn làn và chờ khung mới. Khi ngắt thiết bị, game yêu cầu kết nối lại trước khi tiếp tục.
+gestures.cpp nhận hai tay giơ cao hoặc một tay dang ngang với tay còn lại hạ xuống. Góc dang tay được tính theo độ vươn thực tế từ vai đến cổ tay để người có vai hẹp vẫn có thể đưa tay hơi chếch. Tay chọn làn cần có cả khuỷu và cổ tay. Khi một khớp hơi mờ, game kiểm tra thêm độ tin cậy của khớp còn lại và hướng cánh tay. Cổ tay đang thả có thể nằm ngoài khung nếu vẫn thấy khuỷu tay hạ xuống. Cổ tay thả sát thân, thấy rõ, cũng giúp nhận biết tay nghỉ khi khuỷu tay khó thấy. Không dùng chân, vị trí đứng hoặc màu áo để chọn làn.
+
+Màn **Thử camera** hiển thị làn theo tư thế hiện tại. Các dấu tích chỉ ghi nhận những làn đã giữ đủ 0,5 giây trong lượt thử này. Lặp lại cùng một động tác chỉ được tính một lần. Khi đổi thiết bị, đảo hướng hoặc chọn **Thử lại**, trò chơi xóa kết quả thử. Ẩn video vẫn giữ các dấu tích và hiển thị làn.
+
+Trong cả lượt thử và cuộc đua, người chơi hạ tay ít nhất 0,12 giây giữa hai động tác. Sau khi đã thử đủ ba làn, người chơi cần hạ tay rồi giơ lại cả hai tay trong 1 giây để xuất phát bằng cử chỉ. Giữ nguyên động tác thử làn giữa sẽ không kích hoạt đếm ngược. Khi kết nối lại giữa cuộc đua, có thể tiếp tục ngay bằng cách giơ hai tay trong 1 giây hoặc bấm **Tiếp tục**.
+
+Game đo bằng thời gian thu ảnh. Nếu tư thế tạm thời chưa rõ, vòng giữ dừng tối đa 160 mili giây. Khoảng này không cộng thời gian hay chốt đáp án. Chỉ tiếp tục khi thấy lại đúng tư thế kịp thời. Mất người, hạ tay hoặc chuyển làn sẽ hủy tiến độ cũ ngay. Dang ngang cả hai tay không chọn làn. Khung trùng không cộng thời gian. Nếu hình bị trễ hơn 350 mili giây, game hủy tiến độ giữ hiện tại và chờ khung mới. Khi ngắt thiết bị, game yêu cầu kết nối lại trước khi tiếp tục.
 
 ## Nguồn và giấy phép
 

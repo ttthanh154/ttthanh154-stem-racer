@@ -147,6 +147,44 @@ void write(const fs::path& path,Options o) {
     save(path,{{"seconds",o.seconds},{"audio",o.audio},{"shuffle",o.shuffle},{"count",o.count},
                {"showCamera",o.showCamera},{"reverseCamera",o.reverseCamera},{"camera",o.camera}});
 }
+void write(const fs::path& path,const DrawHistory& history) {
+    save(path,{{"deck",history.deckId},{"cycle",history.cycle},{"previous",history.previous}});
+}
+DrawHistory history(const fs::path& path,const Deck& deck) {
+    // A stable, order-sensitive fingerprint invalidates indices after edits
+    // or imports, even for two decks with the same number of questions.
+    std::uint64_t id=14695981039346656037ULL;
+    auto add=[&](const string& s) {
+        for(unsigned char c:s) id=(id^c)*1099511628211ULL;
+        id*=1099511628211ULL;
+    };
+    for(const auto& q:deck) {
+        add(q.text);
+        for(const auto& answer:q.answers) add(answer);
+        id=(id^std::uint64_t(q.key+1))*1099511628211ULL;
+    }
+    DrawHistory empty{id,int(deck.size()),{},{}};
+    try {
+        auto data=read(path);
+        if(data.at("deck")!=id) return empty;
+        auto result=empty;
+        auto indices=[&](const json& list,std::vector<int>& out){
+            if(!list.is_array() || list.size()>deck.size()) return false;
+            std::vector<bool> seen(deck.size());
+            for(const auto& item:list) {
+                if(!item.is_number_integer() || item<0 || item>=deck.size()) return false;
+                int i=item.get<int>();
+                if(seen[i]) return false;
+                seen[i]=true;
+                out.push_back(i);
+            }
+            return true;
+        };
+        if(!indices(data.at("cycle"),result.cycle) || result.cycle.size()>=deck.size() ||
+           !indices(data.at("previous"),result.previous) || result.previous.empty()) return empty;
+        return result;
+    } catch(...) {return empty;}
+}
 Options settings(const fs::path& path) {
     try {
         auto data=read(path);

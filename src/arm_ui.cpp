@@ -9,6 +9,15 @@ void eye(App& a,float x,float y,bool opened,ImU32 color) {
     a.circle(x,y,3.8f,color);
     if(!opened) a.line(x-10,y-10,x+10,y+10,color,3);
 }
+const char* armHint(const Detection& person,bool reverse) {
+    const auto& left=reverse?person.right:person.left;
+    const auto& right=reverse?person.left:person.right;
+    if(!left.located() && !right.located())
+        return "Đưa cả hai tay vào khung hình. Tránh đứng ngược sáng.";
+    if(!left.located()) return "Tay trái chưa rõ. Đưa khuỷu tay và cổ tay trái vào hình.";
+    if(!right.located()) return "Tay phải chưa rõ. Đưa khuỷu tay và cổ tay phải vào hình.";
+    return "Dang một tay ngang vai, hạ tay còn lại. Chọn làn giữa thì giơ cả hai tay.";
+}
 }
 
 // Icons are drawn as the player sees them in a mirror. Every gate reuses
@@ -56,77 +65,125 @@ void App::cameraView(float x,float y,float w,float h) {
         float radius=(h>200?5.f:3.f)*scale;
         if(options.reverseCamera) lane=2-lane;
         auto c=motion.hold.pose==Pose::Up?gold:hues[lane];
-        if(!a.elbow.visible()) return;
-        for(auto end:{a.shoulder,a.wrist}) if(end.visible()) {
+        if(!a.elbow.visible(.45f)) return;
+        for(auto end:{a.shoulder,a.wrist}) if(end.visible(.45f)) {
             dl->AddLine(point(a.elbow),point(end),rgb(0x001133,160),radius*1.23f);
             dl->AddLine(point(a.elbow),point(end),c,radius*.65f);
         }
-        for(auto p:{a.shoulder,a.elbow,a.wrist}) if(p.visible()) {
+        for(auto p:{a.shoulder,a.elbow,a.wrist}) if(p.visible(.45f)) {
             dl->AddCircleFilled(point(p),radius*1.25f,rgb(0x061631));
-            dl->AddCircleFilled(point(p),radius,p.x==a.wrist.x?white:c);
+            dl->AddCircleFilled(point(p),radius,!p.visible()?gold:p.x==a.wrist.x?white:c);
         }
     };
     arm(motion.person.left,0);
     arm(motion.person.right,2);
 }
 
+// Use the same gates, colours and left-to-right order as the track. The
+// illuminated gate follows the current observation, never a previous check.
+void App::testGates() {
+    constexpr float center=1140;
+    constexpr const char* direction[]={"Trái","Giữa","Phải"};
+    constexpr const char* liveLane[]={"A   ·   Làn trái","B   ·   Làn giữa","C   ·   Làn phải"};
+    constexpr const char* action[]={"Tay trái","Hai tay","Tay phải"};
+    const auto& hold=motion.hold;
+    const int lane=motion.ready()?int(hold.pose):-1;
+    const char* label;
+    if(lane>=0) label=liveLane[lane];
+    else if(!motion.problem.empty()) label="Lỗi camera";
+    else if(!motion.ready()) label="Đang tìm người…";
+    else if(hold.pose==Pose::Unclear) label="Chưa rõ động tác";
+    else label=testedLanes.all()?"Sẵn sàng đua":"Chưa chọn làn";
+    text(lane>=0?"ĐANG NHẬN":"NHẬN DIỆN",center,177,22,muted);
+    text(label,center,223,49,lane>=0?hues[lane]:white,.5f,true,true);
+
+    for(int i=0;i<3;++i) {
+        const float x=center+184*(i-1);
+        const bool current=i==lane;
+        const auto c=hues[i];
+        const bool checked=testedLanes[i];
+        if(current) {
+            pic("aura",x-146,236,292,235,(c&0xffffff)|IM_COL32(0,0,0,110));
+            pic("aura",x-135,370,270,88,(c&0xffffff)|IM_COL32(0,0,0,160));
+        }
+        pic("gate"+std::to_string(i),x-90,261,180,150,current?white:rgb(0xbac8ea,185));
+        text(letters[i],x,287,36,white,.5f,true,true);
+        text(direction[i],x,324,32,current?white:rgb(0xd3e4ff),.5f,true,true);
+        armIcon(i,x,379,58,current?white:c);
+        if(checked) {
+            circle(x+63,291,19,mint,rgb(0x052044),3);
+            icon(Icon::Check,x+63,291,22,rgb(0x062642));
+        }
+        if(newRace) {
+            float progress=checked?1.f:current?hold.progress:0.f;
+            rect(x-73,425,146,7,dim,4);
+            if(progress>0) rect(x-73,425,146*progress,7,checked?mint:c,4);
+        }
+        text(action[i],x,469,31,current?c:white);
+        text(i==1?"trên đầu":"ngang vai",x,500,26,muted,.5f,false);
+    }
+}
+
 void App::cameraSetup() {
-    modal(238,69,1124,756,newRace?"Lái xe bằng cử chỉ":"Tiếp tục cuộc đua");
+    modal(124,36,1352,818,newRace?"Thử camera":"Tiếp tục cuộc đua");
+    pic("brandLight",1255,76,176,37);
     // Apply device changes before adding a draw command for the texture.
-    bool failed=!motion.problem.empty();
-    if(button(failed?"Thử lại":"Đổi camera",282,548,176,50,false,Icon::Restart)) openCamera(!failed);
-    if(button(options.showCamera?"Ẩn hình":"Hiện hình",469,548,150,50)) {
+    const bool failed=!motion.problem.empty();
+    if(button(failed?"Thử lại":"Đổi camera",168,551,208,54,false,Icon::Restart)) openCamera(!failed);
+    if(button(options.showCamera?"Ẩn hình":"Hiện hình",390,551,177,54)) {
         options.showCamera=!options.showCamera;
         storeOptions();
     }
     if(failed) {
-        if(button("Đổi camera",630,548,198,50)) openCamera(true);
-    } else if(button("Đảo trái / phải",630,548,198,50,options.reverseCamera)) {
+        if(button("Đổi camera",581,551,235,54)) openCamera(true);
+    } else if(button("Đảo trái / phải",581,551,235,54,options.reverseCamera)) {
         options.reverseCamera=!options.reverseCamera;
+        testedLanes.reset();
         motion.hold.clear();
         storeOptions();
     }
+    if(newRace && !failed && button("Thử lại",1242,551,190,54,false,Icon::Restart,testedLanes.any())) {
+        testedLanes.reset();
+        motion.hold.clear();
+    }
     const bool ready=motion.ready();
-    Pose pose=motion.hold.pose;
-    rect(280,202,550,314,0,12,ready?mint:dim,2);
-    cameraView(284,206,542,306);
-    auto status=ready?mint:gold;
-    rect(297,219,178,37,rgb(0x030e29,222),18);
-    circle(316,237,5.5f,status);
-    text(ready?"Đã nhận diện":motion.problem.empty()?"Tìm người…":"Mất kết nối",393,237,21,status);
-    if(!motion.device.empty()) {
-        rect(294,467,522,37,rgb(0x030e29,201),6);
-        fit(motion.device,555,485,507,34,21,1);
+    const auto& hold=motion.hold;
+    const bool practice=gestureMode()==GestureHold::Mode::Practice;
+    rect(168,164,648,368,0,12,ready?mint:dim,2);
+    cameraView(172,168,640,360);
+    if(motion.problem.empty() && !motion.device.empty()) {
+        rect(184,479,616,37,rgb(0x030e29,201),7);
+        circle(206,497,6,ready?mint:gold);
+        fit(motion.device,492,497,550,35,22,1);
     }
-    for(int i=0;i<3;++i) {
-        float y=202+110*i;
-        bool active=ready && int(pose)==i;
-        auto c=hues[i];
-        cutPanel(864,y,452,94,14,active?rgb(0x175490):rgb(0x102a55),
-                 active?rgb(0x14366c):rgb(0x0a1837),active?c:dim);
-        armIcon(i,922,y+47,70,c);
-        line(973,y+22,973,y+72,active?c:dim,2);
-        text(i==0?"Tay trái ngang":i==1?"Hai tay giơ cao":"Tay phải ngang",997,y+33,30,white,0);
-        text(i==0?"Làn trái":i==1?"Làn giữa":"Làn phải",997,y+65,22,active?white:muted,0,false);
-        circle(1269,y+47,25,active?c:rgb(0x071934),c,2);
-        text(letters[i],1269,y+47,31,active?rgb(0x071736):c);
-    }
-    text("Giữ 0,5 giây để chọn làn.",1090,557,25);
-    text("Hạ tay trước khi trả lời câu tiếp theo.",1090,588,23,muted,.5f,false);
-    line(282,624,1318,624,dim,2);
-    if(!motion.problem.empty())
-        text("Kiểm tra kết nối và quyền dùng camera, sau đó chọn Thử lại.",800,665,26,muted);
-    else if(ready)
-        text("Giơ hai tay lên trong 1 giây hoặc bấm nút bên dưới.",800,665,28,white);
-    else
-        text("Nhìn thẳng vào camera. Lùi lại để thấy cả hai tay khi giơ cao.",800,665,27,muted);
-    if(button(newRace?"Menu chính":"Quay lại",282,711,281,71,false,Icon::Left)) {
+    testGates();
+    line(848,530,1432,530,dim,2);
+    if(!motion.problem.empty()) {
+        text("Chưa kết nối được camera",1140,578,26,gold);
+    } else if(newRace) {
+        text("Đã thử "+std::to_string(testedLanes.count())+"/3 động tác",868,578,29,practice?white:mint,0);
+    } else text("Giữ 0,5 giây để chọn làn khi đua.",1140,578,26,muted);
+    line(168,631,1432,631,dim,2);
+
+    const char* hint;
+    if(!motion.problem.empty()) hint="Kiểm tra kết nối và quyền dùng camera rồi bấm Thử lại.";
+    else if(!ready) hint="Đứng đối diện camera, đủ gần để thấy rõ mặt và hai tay.";
+    else if(hold.release) hint=practice?"Hạ cả hai tay rồi thử động tác tiếp theo.":
+        "Hạ cả hai tay, sau đó giơ lại trong 1 giây để xuất phát.";
+    else if(!practice) hint=newRace?"Giơ cả hai tay trong 1 giây hoặc bấm Bắt đầu đua.":
+        "Giơ cả hai tay trong 1 giây hoặc bấm Tiếp tục.";
+    else if(hold.pose==Pose::Unclear) hint=armHint(motion.person,options.reverseCamera);
+    else hint="Thử cả 3 động tác. Giữ mỗi động tác 0,5 giây rồi hạ hai tay.";
+    text(hint,800,682,31,ready && hold.release?gold:white);
+
+    if(button(newRace?"Menu chính":"Quay lại",168,733,321,78,false,Icon::Left)) {
         if(newRace) goHome();
         else panel=Panel::Pause;
     }
-    if(button(newRace?"Bắt đầu":"Tiếp tục",582,711,734,71,ready,Icon::Next,ready)) beginRace();
-    if(ready && motion.hold.progress>0)
-        rect(598,770,696*motion.hold.progress,7,rgb(0x082654),4);
+    const char* start=!newRace?"Tiếp tục":practice?"Bỏ qua và đua":"Bắt đầu đua";
+    if(button(start,510,733,922,78,ready && !practice,Icon::Next,ready)) beginRace();
+    if(ready && !practice && !hold.release && hold.progress>0)
+        rect(530,797,882*hold.progress,7,rgb(0x082654),4);
 }
 
 void App::cameraHud() {
@@ -163,6 +220,7 @@ void App::cameraHud() {
 void App::resetInput() {
     panel=Panel::Camera;
     newRace=true;
+    testedLanes.reset();
     motion.problem.clear();
     motion.hold.clear();
 }
@@ -182,6 +240,7 @@ void App::pauseHints() {
 }
 
 void App::openCamera(bool next) {
+    testedLanes.reset();
     motion.open(assets,options.camera,next);
     if(motion.connected() && !motion.device.empty() && options.camera!=motion.device) {
         options.camera=motion.device;
@@ -194,11 +253,29 @@ void App::beginRace() {
     panel=Panel::None;
     if(newRace) sound(Sound::Count);
     newRace=false;
+    testedLanes.reset();
+}
+GestureHold::Mode App::gestureMode() const {
+    using Mode=GestureHold::Mode;
+    if(panel==Panel::Camera) return newRace && !testedLanes.all()?Mode::Practice:Mode::Launch;
+    return panel==Panel::None && game.stage==Stage::Running?Mode::Race:Mode::Wait;
 }
 void App::motionInput(int lane) {
-    if(lane<0) return;
-    if(panel==Panel::Camera && lane==1) beginRace();
-    else if(panel==Panel::None && game.stage==Stage::Running) answer(lane);
+    if(lane<0 || lane>2) return;
+    using Mode=GestureHold::Mode;
+    switch(gestureMode()) {
+        case Mode::Practice:
+            // Keep the hold's release latch even on the final check. A
+            // sustained middle-lane test must never double as "start".
+            if(!testedLanes[lane]) {
+                testedLanes.set(lane);
+                sound(Sound::Select);
+            }
+            break;
+        case Mode::Launch: if(lane==1) beginRace(); break;
+        case Mode::Race: answer(lane); break;
+        case Mode::Wait: break;
+    }
 }
 bool App::updateInput() {
     // Never open a device for headless checks. Suspend capture and discard
@@ -210,12 +287,14 @@ bool App::updateInput() {
             panel=Panel::Camera;
             openCamera();
         }
-        using Mode=GestureHold::Mode;
-        Mode mode=panel==Panel::Camera?Mode::Setup:game.stage==Stage::Running?Mode::Race:Mode::Wait;
+        auto mode=gestureMode();
         auto lane=motion.poll(renderer,options.showCamera,options.reverseCamera,mode);
-        if(!motion.problem.empty()) panel=Panel::Camera;
+        if(!motion.problem.empty()) {
+            testedLanes.reset();
+            panel=Panel::Camera;
+        }
         motionInput(lane);
-        if(mode==Mode::Setup || lane>=0 || motion.stalled()) return true;
+        if(panel==Panel::Camera || lane>=0 || motion.stalled()) return true;
     }
     return false;
 }

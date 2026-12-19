@@ -9,9 +9,17 @@
 // Left and right belong to the person facing the camera.
 struct Joint {
     float x=0, y=0, confidence=0;
-    bool visible() const {return confidence>=.60f;}
+    bool visible(float threshold=.60f) const {return confidence>=threshold;}
 };
-struct Arm { Joint shoulder, elbow, wrist; };
+struct Arm {
+    Joint shoulder, elbow, wrist;
+    // A partly obscured joint needs its partner to be reliable. Never
+    // infer an active hand from only a shoulder and an elbow.
+    bool located() const {
+        return elbow.visible(.45f) && wrist.visible(.45f) &&
+               (elbow.visible() || wrist.visible());
+    }
+};
 struct Detection {
     Arm left, right;
     Joint nose;

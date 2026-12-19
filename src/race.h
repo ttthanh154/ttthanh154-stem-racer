@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -19,7 +20,7 @@ using Deck = std::vector<Question>;
 constexpr int maxQuestions = 200;
 struct Options {
     int seconds = 15;
-    bool audio = true, shuffle = false;
+    bool audio = true, shuffle = true;
     int count = 0; // Zero follows the whole deck, even after a larger import.
     bool showCamera=true, reverseCamera=false;
     string camera;
@@ -28,11 +29,22 @@ inline int roundSize(int count,int available) {
     return count>0?std::min(count,available):available;
 }
 
+// Source indices, never copies of the player's questions. A new cycle
+// starts only after all questions in the current one have been shown.
+struct DrawHistory {
+    std::uint64_t deckId=0;
+    int total=0;
+    std::vector<int> cycle, previous;
+    void record(const std::vector<int>& order,int shown);
+};
+
 namespace storage {
     string error(const Question&);
     Deck load(const fs::path&);
     void write(const fs::path&, const Deck&);
     void write(const fs::path&, Options);
+    void write(const fs::path&, const DrawHistory&);
+    DrawHistory history(const fs::path&,const Deck&);
     Options settings(const fs::path&);
     string utf8(const fs::path&);
 }
@@ -40,6 +52,7 @@ namespace storage {
 enum class Stage { Ready, Countdown, Running, Reveal, Finish };
 struct Race {
     Deck order;
+    std::vector<int> source;
     int current=0, score=0, lives=3, lane=1, picked=-1;
     float remaining=15, reveal=0, time=0;
     // Lane coordinates are continuous. A submitted lane becomes the next
@@ -49,7 +62,7 @@ struct Race {
     float speed=6, gateZ=13.45f, impactZ=0;
     Stage stage=Stage::Ready;
     int seconds=15;
-    void start(const Deck& deck, Options opt);
+    void start(const Deck& deck, Options opt, const DrawHistory& history={});
     void grid() { stage=Stage::Countdown; speed=0; }
     static constexpr float green=3.f, countdown=green+.68f;
     const Question& question() const { return order.at(current); }

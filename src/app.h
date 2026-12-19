@@ -2,6 +2,7 @@
 #include "devices.h"
 #ifndef RACER_KEYS
 #include "motion.h"
+#include <bitset>
 #endif
 #include <imgui.h>
 #include <unordered_map>
@@ -28,6 +29,8 @@ struct App {
     bool active=true, testing=false;
     Options options;
     Race game;
+    DrawHistory history;
+    void rememberQuestions();
     Deck deck, draft, imported;
     bool dialog=false;
     string filePath;
@@ -38,6 +41,8 @@ struct App {
     Panel panel=Panel::Home, previous=Panel::None;
     Action confirm=Action::None;
     int edit=0,jumpPage=0,draftCount=0;
+    bool draftShuffle=false;
+    bool draftChanged() const {return draft!=deck || draftCount!=options.count || draftShuffle!=options.shuffle;}
     string message,warning;
     float toast=0, arrival=1;
     Audio audio;
@@ -51,10 +56,13 @@ struct App {
     bool newRace=false;
 #ifndef RACER_KEYS
     Motion motion;
+    std::bitset<3> testedLanes;
+    GestureHold::Mode gestureMode() const;
     void openCamera(bool next=false);
     void beginRace();
     void motionInput(int lane);
     void cameraSetup();
+    void testGates();
     void cameraHud();
     void cameraView(float x,float y,float w,float h);
     void armIcon(int lane,float x,float y,float size,ImU32 color);

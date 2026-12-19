@@ -16,6 +16,34 @@ constexpr int count=28*28*2+14*14*2+7*7*6;
 struct Point { float x,y; };
 struct Sample {int lo,hi; float mix;};
 
+// A sparse luma histogram measures usable contrast, independent of shirt
+// colour. Apply one bounded linear stretch to the model inputs only, during
+// their existing resizes. Skip normal exposures and nearly uniform frames.
+struct Contrast {
+    float gain=1, bias=0;
+    Contrast(const unsigned char* rgb,int width,int height) {
+        int hist[256]{}, n=0;
+        int step=std::max(1,std::min(width,height)/80);
+        for(int y=step/2;y<height;y+=step) for(int x=step/2;x<width;x+=step) {
+            const auto* p=rgb+3*(size_t(y)*width+x);
+            ++hist[(p[0]+2*p[1]+p[2])/4];
+            ++n;
+        }
+        int low=0,high=255,tail=n/100;
+        while(low<255 && (tail-=hist[low])>=0) ++low;
+        tail=n/100;
+        while(high>0 && (tail-=hist[high])>=0) --high;
+        int range=high-low;
+        if(range<12 || range>=170) return;
+        gain=std::min(4.f,170.f/range);
+        bias=(1.f-gain)*high;
+        if(high<180) bias+=(180-high)*std::min(1.f,gain-1.f);
+    }
+    float operator()(float pixel) const {
+        return std::clamp(pixel*gain+bias,0.f,255.f);
+    }
+};
+
 Sample sample(float p,int size) {
     p=std::clamp(p,0.f,float(size-1));
     int lo=std::min(int(p),size-1);
@@ -65,7 +93,7 @@ struct Region {
         top=y-.5f*height;
     }
 
-    void prepare(const unsigned char* rgb,int w,int h,float* out) const {
+    void prepare(const unsigned char* rgb,int w,int h,float* out,Contrast contrast) const {
         // The landmark network takes interleaved RGB in [0,1]. The crop
         // stays upright so the joints and the source frame share the same axes.
         Sample columns[poseSide];
@@ -86,7 +114,7 @@ struct Region {
                     int l=col.lo*3+c,r=col.hi*3+c;
                     float u=a[l]+col.mix*(a[r]-a[l]);
                     float d=b[l]+col.mix*(b[r]-b[l]);
-                    out[(y*poseSide+x)*3+c]=(u+row.mix*(d-u))*(1.f/255);
+                    out[(y*poseSide+x)*3+c]=contrast(u+row.mix*(d-u))*(1.f/255);
                 }
             }
         }
@@ -116,7 +144,7 @@ struct Letterbox {
 
     // One bilinear resize, colour normalization and HWC -> CHW pass.
     // Letterbox padding is 0 in normalized space, not black.
-    void prepare(const unsigned char* rgb,int width,int height,float* out) const {
+    void prepare(const unsigned char* rgb,int width,int height,float* out,Contrast contrast) const {
         Sample columns[side];
         for(int x=0;x<w;++x) columns[x]=sample((x+.5f)*width/w-.5f,width);
         std::fill_n(out,pixels*3,0.f);
@@ -130,7 +158,7 @@ struct Letterbox {
                     int l=col.lo*3+c,r=col.hi*3+c;
                     float upper=a[l]+col.mix*(a[r]-a[l]);
                     float lower=b[l]+col.mix*(b[r]-b[l]);
-                    out[i+c*pixels]=(upper+row.mix*(lower-upper))*(2.f/255)-1.f;
+                    out[i+c*pixels]=contrast(upper+row.mix*(lower-upper))*(2.f/255)-1.f;
                 }
             }
         }
@@ -276,7 +304,8 @@ struct Detector::State {
 
     Detection run(const unsigned char* rgb,int width,int height,std::optional<std::uint64_t> stamp={}) {
         Letterbox frame(width,height);
-        frame.prepare(rgb,width,height,input.data());
+        Contrast contrast(rgb,width,height);
+        frame.prepare(rgb,width,height,input.data(),contrast);
         const OrtValue* images[]={image};
         const char* inputs[]={"input_1:0"};
         const char* outputs[]={"Identity_1:0","Identity:0"};
@@ -287,16 +316,21 @@ struct Detector::State {
         Region roi;
         bool recent=stamp && width==lastWidth && height==lastHeight &&
                     *stamp>lastStamp && *stamp-lastStamp<350'000'000ULL;
-        if(!frame.decode(scores.data(),boxes.data(),roi,recent?&previous:nullptr)) return {};
-        if(recent) roi.stabilize(previous,float(*stamp-lastStamp)*1.e-9f);
-        if(stamp) {
+        bool found=frame.decode(scores.data(),boxes.data(),roi,recent?&previous:nullptr);
+        if(!found) {
+            // Reuse just the crop on a brief detector miss. Infer the pose
+            // from current pixels and never renew the timeout on a miss.
+            if(!recent || *stamp-lastStamp>200'000'000ULL) return {};
+            roi=previous;
+        } else if(recent) roi.stabilize(previous,float(*stamp-lastStamp)*1.e-9f);
+        if(stamp && found) {
             previous=roi;
             lastWidth=width;
             lastHeight=height;
             lastStamp=*stamp;
         }
 
-        roi.prepare(rgb,width,height,poseInput.data());
+        roi.prepare(rgb,width,height,poseInput.data(),contrast);
         const OrtValue* crops[]={crop};
         const char* poseInputs[]={"input_1"};
         const char* poseOutputs[]={"Identity_1","Identity"};

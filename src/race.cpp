@@ -1,16 +1,45 @@
 #include "camera.h"
+#include <numeric>
 #include <random>
 
-void Race::start(const Deck& deck, Options opt) {
+void DrawHistory::record(const std::vector<int>& order,int shown) {
+    if(!total || shown<=0 || shown>int(order.size())) return;
+    previous.assign(order.begin(),order.begin()+shown);
+    for(int index:previous) {
+        cycle.push_back(index);
+        if(int(cycle.size())==total) cycle.clear();
+    }
+}
+
+void Race::start(const Deck& deck, Options opt, const DrawHistory& history) {
     if(deck.empty()) return;
     *this = Race{};
-    order = deck;
+    int total=int(deck.size()), n=roundSize(opt.count,total);
     if(opt.shuffle) {
-        std::mt19937 rng(std::random_device{}());
-        std::shuffle(order.begin(), order.end(), rng);
-    }
-    // Sample from the entire deck and only shorten this race's copy.
-    order.resize(roundSize(opt.count,int(order.size())));
+        static thread_local std::mt19937 rng(std::random_device{}());
+        source.resize(total);
+        std::iota(source.begin(),source.end(),0);
+        std::shuffle(source.begin(),source.end(),rng);
+        if(history.total==total && !history.previous.empty()) {
+            // Preserve randomness within each group. Exhaust unseen questions
+            // first, then fill a partial final round from earlier rounds.
+            std::vector<int> rank(total);
+            for(int i:history.cycle) rank[i]=2;
+            for(int i:history.previous) ++rank[i];
+            std::stable_sort(source.begin(),source.end(),[&](int a,int b){return rank[a]<rank[b];});
+            // A full-deck race necessarily shares all its questions. Avoid
+            // opening on the same question or the one that just finished.
+            auto other=std::find_if(source.begin(),source.end(),[&](int i){
+                return rank[i]==rank[source.front()] && i!=history.previous.front() && i!=history.previous.back();
+            });
+            if(other!=source.end()) std::iter_swap(source.begin(),other);
+            else if(total>1 && source.front()==history.previous.front() && rank[source[1]]==rank[source[0]])
+                std::swap(source[0],source[1]);
+        }
+        source.resize(n);
+        order.reserve(n);
+        for(int i:source) order.push_back(deck[i]);
+    } else order.assign(deck.begin(),deck.begin()+n);
     remaining=seconds=opt.seconds;
 }
 bool Race::submit(int target) {
