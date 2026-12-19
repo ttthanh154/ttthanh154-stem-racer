@@ -1,0 +1,30 @@
+name: Attach verified Xe đua “Thông thái” 1.5.7 · Bàn phím và Cử chỉ packages
+on:
+  push:
+    branches: [downloads]
+    paths: ['.github/workflows/upload-v1.5.7.yml']
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.event.before == 'a2d11a932413b32044d0574bff913cf81e0352be182c2f036552a602baa88e1d' && github.repository == 'ttthanh154/ttthanh154-stem-racer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify packages from this commit against the original checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in SHA256SUMS.txt Xe-dua-Thong-thai-Ban-phim-Linux-x64.tar.gz Xe-dua-Thong-thai-Ban-phim-Windows-x64.zip Xe-dua-Thong-thai-Cu-chi-Linux-x64.tar.gz Xe-dua-Thong-thai-Cu-chi-Windows-x64.zip Xe-dua-Thong-thai-Source.zip setup-ban-phim.exe setup-cu-chi.exe; do
+            curl --retry 4 --retry-all-errors -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/v1.5.7/$file" -o "$file"
+          done
+          echo 'f4c70bf05a117b8377c34d0bdcf28e3931d74747132ebc7ab3ef79faa9fa425c  SHA256SUMS.txt' | sha256sum --check -
+          sha256sum --check SHA256SUMS.txt
+      - name: Attach packages only to the matching empty draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/488905696" | jq -e '.draft and .tag_name == "v1.5.7" and .target_commitish == "74d2f99135f68e5d7f2099cddf76b3524f479025af1dc4004e5dcf5595056fde" and (.assets | length == 0)'
+          gh release upload v1.5.7 --repo "$GITHUB_REPOSITORY" SHA256SUMS.txt Xe-dua-Thong-thai-Ban-phim-Linux-x64.tar.gz Xe-dua-Thong-thai-Ban-phim-Windows-x64.zip Xe-dua-Thong-thai-Cu-chi-Linux-x64.tar.gz Xe-dua-Thong-thai-Cu-chi-Windows-x64.zip Xe-dua-Thong-thai-Source.zip setup-ban-phim.exe setup-cu-chi.exe
