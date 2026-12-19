@@ -1,4 +1,4 @@
-XE ĐUA “THÔNG THÁI” 1.5.3  •  PY TALENTS
+XE ĐUA “THÔNG THÁI” 1.5.7  •  PY TALENTS
 Đường đua trí tuệ cho một người chơi
 
 MỞ TRÒ CHƠI
@@ -40,7 +40,7 @@ SỐ CÂU MỖI LƯỢT
   số câu có sẵn. Dùng − và + để chỉnh từng câu hoặc giữ nút để chỉnh
   liên tục. Trong Cài đặt và Tạm dừng, có thể dùng phím ← và →.
 • Vào Bộ câu hỏi, chọn số câu, đặt Trộn câu ở trạng thái Bật rồi nhấn
-  Lưu và chơi. Bạn cũng có thể bật Trộn thứ tự câu hỏi trong Cài đặt.
+  Lưu và chơi. Bạn cũng có thể bật Trộn câu và đáp án trong Cài đặt.
   Máy cài mới mặc định bật trộn. Khi nâng cấp, game giữ lựa chọn đã lưu.
 • Khi bật trộn, game rút ngẫu nhiên từ các câu chưa xuất hiện. Nếu đã chơi
   hết 9 lượt, mỗi lượt 15 câu trong bộ 137 câu, lượt thứ 10 sẽ bắt đầu
@@ -48,6 +48,8 @@ SỐ CÂU MỖI LƯỢT
 • Khi chơi lại hoặc thoát bình thường, game nhớ các câu đã hiện, kể cả
   khi dừng giữa lượt. Đổi nội dung đề sẽ bắt đầu vòng mới. Mỗi mục chỉ
   xuất hiện một lần trong cùng lượt. Tắt trộn để chơi từ đầu theo thứ tự.
+Khi bật trộn, mỗi câu có thứ tự A, B, C ngẫu nhiên cho lượt chơi đó.
+Đáp án đúng đi theo nội dung. Bộ đề lưu và xuất vẫn giữ thứ tự gốc.
 • Lưu và xuất tệp luôn giữ toàn bộ đề. Nếu đề ngắn hơn số câu đã chọn,
   game dùng cả bộ.
 
@@ -60,8 +62,13 @@ Bạn cũng có thể bấm chuột vào cổng hoặc nút mũi tên trên màn
 
 BẢN CỬ CHỈ
 THỬ CAMERA VÀ XUẤT PHÁT
-• Đứng một mình, nhìn thẳng vào camera. Lùi lại để camera thấy đầu, vai,
+• Đứng giữa khung hình để khóa người chơi hoặc bấm vào thân học viên
+  ở màn Thử camera. Người chờ nên đứng lệch sang bên. Đặt camera ngang
+  tầm học viên, chiếu sáng từ phía trước. Đảm bảo thấy rõ đầu, vai,
   khuỷu tay và cổ tay khi dang ngang hoặc giơ lên. Không cần thấy bàn chân.
+• Khi mất dấu, game tạm dừng đồng hồ câu hỏi. Trở lại vị trí cũ. Sau
+  2,5 giây mất dấu, nhấn R để mở lại màn Thử camera và khóa lại.
+  Nếu cần, bấm Hiện hình rồi bấm vào thân người chơi để đổi mục tiêu.
 • Chọn Chơi ngay. Ở màn Thử camera, thử 3 động tác bên dưới theo thứ tự
   tùy ý. Tên làn và cổng sáng cho biết game đang nhận động tác nào.
 • Nếu game báo tay trái hoặc phải chưa rõ, kiểm tra xem khuỷu tay và

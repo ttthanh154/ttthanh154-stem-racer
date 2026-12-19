@@ -1,14 +1,25 @@
 # Nhận diện cử chỉ trong Xe đua “Thông thái”
 
-Game dành cho một người trước camera. Hình ảnh được xử lý trên máy trong RAM. Trò chơi không lưu ảnh hay gửi video qua mạng. ONNX Runtime tắt telemetry. Tên camera cùng tùy chọn ẩn và đảo hình được lưu trong options.json.
+Mỗi lượt dành cho một người chơi. Hình ảnh được xử lý trên máy trong RAM. Trò chơi không lưu ảnh hay gửi video qua mạng. ONNX Runtime tắt telemetry. Tên camera cùng tùy chọn ẩn và đảo hình được lưu trong options.json.
+
+## Khóa học viên trong một phiên camera
+
+Game khóa tự động sau ít nhất ba quan sát ổn định trong tối thiểu 150 mili giây ở giữa hình. Giáo viên có thể bấm vào phần thân trên của học viên trong hình xem thử. Tọa độ chuột được chuyển về ảnh camera gốc, bao gồm phần đệm và chế độ gương. Việc chọn lại hủy các kết quả còn chờ từ lần khóa trước.
+
+Khi có nhiều người, game so sánh vị trí, kích thước ước lượng và hai mẫu màu trên áo. Các mẫu chỉ tồn tại trong RAM của phiên camera. Game không ghi khuôn mặt hay lưu hồ sơ nhận dạng. Nếu bị che hoặc có hai ứng viên tương đương, game bỏ qua quan sát. Khi mất dấu liên tục 2,5 giây, cần chọn lại bằng phím **R** hoặc bấm vào người chơi trên màn xem thử. Tắt camera, tạm dừng hay đổi thiết bị sẽ kết thúc phiên khóa.
+
+Nên đặt camera ngang tầm học viên. Tránh để người khác đứng sát ngay sau lưng hoặc đi cắt ngang, nhất là khi mặc đồng phục giống nhau. Khóa dựa trên tín hiệu hình ảnh có thể nhầm nếu nhiều người che nhau ở cùng vị trí.
+
 
 webcam.cpp lấy tối đa khoảng 20 ảnh mỗi giây qua SDL3. tracker.cpp giữ một khung hình đang xử lý và tối đa một khung chờ mới nhất trên luồng riêng. CPU dùng tối đa hai luồng tính toán cho mỗi phiên ONNX và không chờ bằng vòng lặp liên tục. Tắt xem trước sẽ giải phóng texture video và bỏ qua bước tải ảnh lên GPU.
 
-detector.cpp tìm người, ưu tiên người gần vị trí trước và lấy vùng hình vuông có khoảng trống trên đầu. Mô hình thứ hai trả về vị trí mũi, vai, khuỷu tay và cổ tay. Game đo khoảng cách theo bề ngang hai vai bằng pixel ảnh gốc để tránh sai lệch khi đổi tỉ lệ camera. Game lật hình xem trước như gương. Tùy chọn đảo trái và phải thay đổi đồng thời khung hình và cách gán hai làn ngoài.
+detector.cpp tìm người, ưu tiên người gần vị trí trước và lấy vùng ảnh có khoảng trống trên đầu. Mô hình thứ hai trả về vị trí mũi, vai, khuỷu tay và cổ tay. Game đo khoảng cách theo bề ngang hai vai bằng pixel ảnh gốc để tránh sai lệch khi đổi tỉ lệ camera. Game lật hình xem trước như gương. Tùy chọn đảo trái và phải thay đổi đồng thời khung hình và cách gán hai làn ngoài.
 
-Khi ảnh có độ tương phản thấp, game dùng phân bố độ sáng để điều chỉnh ảnh đầu vào của hai mô hình trong bước thu phóng. Hình xem trước giữ nguyên màu. Nếu mô hình tìm người bỏ sót một vài khung, game chỉ dùng lại vùng cắt gần nhất trong tối đa 200 mili giây. Mô hình tư thế vẫn phải tìm các khớp từ ảnh hiện tại.
+Khi ảnh có độ tương phản thấp, game dùng phân bố độ sáng để điều chỉnh ảnh đầu vào của hai mô hình trong bước thu phóng. Hình xem trước giữ nguyên màu. Nếu mất dấu, game dừng nhận cử chỉ cho đến khi thấy lại đúng mục tiêu. Mô hình tư thế vẫn phải tìm các khớp từ ảnh hiện tại.
 
-gestures.cpp nhận hai tay giơ cao hoặc một tay dang ngang với tay còn lại hạ xuống. Góc dang tay được tính theo độ vươn thực tế từ vai đến cổ tay để người có vai hẹp vẫn có thể đưa tay hơi chếch. Tay chọn làn cần có cả khuỷu và cổ tay. Khi một khớp hơi mờ, game kiểm tra thêm độ tin cậy của khớp còn lại và hướng cánh tay. Cổ tay đang thả có thể nằm ngoài khung nếu vẫn thấy khuỷu tay hạ xuống. Cổ tay thả sát thân, thấy rõ, cũng giúp nhận biết tay nghỉ khi khuỷu tay khó thấy. Không dùng chân, vị trí đứng hoặc màu áo để chọn làn.
+Nếu mất dấu người trên khung ngang, mỗi khung hình mới thử thêm một vùng phóng to, tại hai mức phóng đại quanh vị trí dự kiến hoặc ở các làn khác. Trường hợp chỉ khoanh được một vùng rất nhỏ quanh mặt, game tìm lại phần thân quanh vị trí đó để thấy cả hai tay khi hạ xuống. Nếu hai vai bị đảo hoặc quá sát nhau dù mũi và vai đều rõ, game lấy mẫu lại phần thân với độ phân giải ngang cao hơn. Mọi khớp đều được đổi về tọa độ ảnh camera trước khi xét động tác. Hai cổ tay gần như trùng nhau khi một cổ tay mờ sẽ chưa đủ để chọn làn giữa.
+
+gestures.cpp nhận hai tay giơ cao hoặc một tay dang ngang với tay còn lại hạ xuống. Góc dang tay được tính theo độ vươn thực tế từ vai đến cổ tay để người có vai hẹp vẫn có thể đưa tay hơi chếch. Tay chọn làn cần có cả khuỷu và cổ tay. Khi một khớp hơi mờ, game kiểm tra thêm độ tin cậy của khớp còn lại và hướng cánh tay. Cổ tay đang thả có thể nằm ngoài khung nếu vẫn thấy khuỷu tay hạ xuống. Cổ tay thả sát thân, thấy rõ, cũng giúp nhận biết tay nghỉ khi khuỷu tay khó thấy. Với khoảng cách hai vai dưới 16 điểm ảnh, game đòi hỏi cả hai vai và mũi có độ tin cậy cao hơn. Khi mô hình đảo hai vai, chỉ tư thế giơ cả hai tay rõ ràng ở hai bên đầu mới được phép chọn làn giữa. Chỉ động tác tay quyết định làn.
 
 Màn **Thử camera** hiển thị làn theo tư thế hiện tại. Các dấu tích chỉ ghi nhận những làn đã giữ đủ 0,5 giây trong lượt thử này. Lặp lại cùng một động tác chỉ được tính một lần. Khi đổi thiết bị, đảo hướng hoặc chọn **Thử lại**, trò chơi xóa kết quả thử. Ẩn video vẫn giữ các dấu tích và hiển thị làn.
 

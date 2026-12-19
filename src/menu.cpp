@@ -1,22 +1,10 @@
 #include "app.h"
 void App::modal(float x,float y,float w,float h,const string& title) {
-    // Split cyan rails mark the two cuts. The top rail continues into three
-    // slanted stripes, echoing the racing livery without crowding the form.
-    cutPanel(x,y+9,w,h,30,rgb(0x020923),rgb(0x02041c),rgb(0x0b3659));
-    cutPanel(x,y,w,h,30,rgb(0x122554),rgb(0x060d27),rgb(0x4574b7));
-    for(float s:{-1.f,1.f}) {
-        float xx=x+(s<0?w:0),yy=y+(s<0?h:0);
-        line(xx,yy+s*94,xx,yy+s*30,rgb(0x22cffa),3);
-        line(xx,yy+s*30,xx+s*30,yy,rgb(0x61fcff),3);
-        line(xx+s*30,yy,xx+s*138,yy,rgb(0x66f6ff),3);
-        pic("aura",xx+s*70-90,yy-8,180,16,rgb(0x23efff,171));
-    }
-    for(int i=0;i<3;++i) {
-        float a=x+45+i*17;
-        dl->AddQuadFilled(pos(a,y+71),pos(a+16,y+39),pos(a+27,y+39),pos(a+11,y+71),rgb(0x42f4ff,255-66*i));
-    }
+    cutPanel(x,y,w,h,26,rgb(0x071930,184),rgb(0x03091c,203),rgb(0xd1eaff,100));
+    line(x+1,y+26,x+26,y+1,cyan,2);
+    line(x+26,y+1,x+107,y+1,cyan,2);
     text(title,x+w/2,y+57,46);
-    line(x+44,y+105,x+w-44,y+105,rgb(0x2a4476),1.5f);
+    line(x+44,y+105,x+w-44,y+105,rgb(0xd5ebff,51),1.5f);
 }
 namespace {
 bool closeButton(App& app) {
@@ -51,7 +39,7 @@ void questionOptions(App& app) {
         app.options.count=count;
         app.storeOptions();
     }
-    if(switchRow(app,"Trộn thứ tự câu hỏi",384,app.options.shuffle)) {
+    if(switchRow(app,"Trộn câu và đáp án",384,app.options.shuffle)) {
         app.options.shuffle=!app.options.shuffle;
         app.storeOptions();
     }
@@ -65,7 +53,7 @@ int App::countSelector(int limit,int total,float right,float y) {
     int n=roundSize(limit,total);
     auto& io=ImGui::GetIO();
     int delta=0;
-    cutPanel(x,y-23,206,46,9,rgb(0x081b40),rgb(0x07132f),rgb(0x3a6198));
+    cutPanel(x,y-23,206,46,9,rgb(0x03091c,93),rgb(0x03091c,99),rgb(0xdaedff,67));
     for(int sign:{-1,1}) {
         float cx=x+103+sign*80;
         bool enabled=sign<0?n>1:n<total;
@@ -111,7 +99,7 @@ void App::settings() {
     modal(410,96,780,708,"Cài đặt");
     if(closeButton(*this)) {goHome();return;}
     questionOptions(*this);
-    line(457,426,1143,426,rgb(0x2a4476),1.5f);
+    line(457,426,1143,426,rgb(0xd5ebff,51),1.5f);
     if(switchRow(*this,"Hiệu ứng âm thanh",470,options.audio)) {
         options.audio=!options.audio;
         if(options.audio) sound(Sound::Select);
@@ -125,7 +113,7 @@ void App::settings() {
     }
     rect(655,520,65,36,rgb(0x0a1635),6,rgb(0x4270aa),1.5f);
     text("F11",687,538,22,cyan);
-    line(457,581,1143,581,rgb(0x2a4476),1.5f);
+    line(457,581,1143,581,rgb(0xd5ebff,51),1.5f);
     int total=int(deck.size());
     string count=std::to_string(roundSize(options.count,total));
     string summary;
@@ -155,7 +143,7 @@ void App::menu() {
     if(closeButton(*this)) {togglePause();return;}
     questionOptions(*this);
     text("Thay đổi áp dụng khi chơi lại hoặc bắt đầu lượt mới.",800,437,24,rgb(0xb9d4ff),.5f,false);
-    line(457,467,1143,467,rgb(0x2a4476),1.5f);
+    line(457,467,1143,467,rgb(0xd5ebff,51),1.5f);
     pauseHints();
     text("Đúng được 100 điểm. Sai hoặc hết giờ mất 1 lượt.",800,555,24,rgb(0xb9d4ff),.5f,false);
     if(button("Bộ câu hỏi",457,587,216,60,false,Icon::File)) openEditor();
@@ -172,7 +160,7 @@ void App::menu() {
 void App::results() {
     modal(446,113,708,674,game.lives>0?"Thử lại nhé!":"Hết lượt chơi");
     pic("aura",569,188,462,283,rgb(0x156df5,140));
-    pic("kart",720,237,160,155);
+    pic("kartBadge",720,237,160,160);
     text(std::to_string(game.score)+" điểm",800,435,74,cyan);
     text("Đúng "+std::to_string(game.score/100)+" / "+std::to_string(game.current+1)+" câu đã chơi",800,508,34);
     text("Còn "+std::to_string(game.lives)+" lượt  •  "+std::to_string(game.order.size())+" câu mỗi lượt",800,555,27,rgb(0xb9d4ff),.5f,false);

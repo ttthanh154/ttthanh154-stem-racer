@@ -56,7 +56,7 @@ void App::init(bool headless) {
     style.Colors[ImGuiCol_FrameBgActive]={.06f,.16f,.33f,1};
     style.Colors[ImGuiCol_Text]={1,1,1,1};
     style.Colors[ImGuiCol_TextDisabled]={.55f,.71f,.91f,1};
-    tex("kart");
+    tex("appIcon");
     if(!testing) {
         SDL_MaximizeWindow(win);
         SDL_ShowWindow(win);
@@ -223,7 +223,7 @@ void App::draw() {
 #ifndef RACER_KEYS
     if(panel==Panel::Camera) {
         world();
-        dl->AddRectFilled({0,0},io.DisplaySize,rgb(0x010b29,184));
+        dl->AddRectFilled({0,0},io.DisplaySize,rgb(0x010a1f,116));
         cameraSetup();
     } else
 #endif
@@ -231,7 +231,7 @@ void App::draw() {
     else if(inShowroom()) mainMenu();
     else {
         world();
-        if(game.stage!=Stage::Countdown) hud();
+        if(game.stage!=Stage::Countdown && panel!=Panel::Pause && panel!=Panel::Editor) hud();
         if(game.stage==Stage::Countdown) {
             startLights();
 #ifndef RACER_KEYS
@@ -242,7 +242,7 @@ void App::draw() {
     if(panel!=original) clicked=false;
     if(panel==Panel::Settings || panel==Panel::Pause || panel==Panel::Editor ||
        (panel==Panel::Result && !awarded && original==Panel::Result)) {
-        dl->AddRectFilled({0,0},io.DisplaySize,rgb(0x010b29,184));
+        dl->AddRectFilled({0,0},io.DisplaySize,rgb(0x010a1f,inShowroom()?81:126));
         if(panel==Panel::Settings) settings();
         else if(panel==Panel::Pause) menu();
         else if(panel==Panel::Editor) editor();

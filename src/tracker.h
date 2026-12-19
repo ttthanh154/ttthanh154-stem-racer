@@ -17,12 +17,15 @@ class Tracker {
     std::mutex mutex;
     std::condition_variable cv;
     bool stopping=false;
+    Uint64 selection=0;
+    float targetX=-1,targetY=-1;
     Detection result;
     std::string error;
 public:
     ~Tracker(){stop();}
     void start(const std::filesystem::path&);
     void stop();
+    void select(float x=-1,float y=-1);
     void push(std::vector<unsigned char>& rgb,int width,int height);
     bool read(Detection&,std::string&,Uint64&,std::vector<unsigned char>&,int&,int&);
 };

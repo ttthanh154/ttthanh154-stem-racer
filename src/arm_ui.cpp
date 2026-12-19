@@ -91,6 +91,8 @@ void App::testGates() {
     const char* label;
     if(lane>=0) label=liveLane[lane];
     else if(!motion.problem.empty()) label="Lỗi camera";
+    else if(motion.person.tracking==Tracking::Reselect) label="Chọn lại người chơi";
+    else if(motion.person.tracking==Tracking::Lost) label="Mất dấu người chơi";
     else if(!motion.ready()) label="Đang tìm người…";
     else if(hold.pose==Pose::Unclear) label="Chưa rõ động tác";
     else label=testedLanes.all()?"Sẵn sàng đua":"Chưa chọn làn";
@@ -146,6 +148,17 @@ void App::cameraSetup() {
         testedLanes.reset();
         motion.hold.clear();
     }
+    // Convert a click on the preview through its letterbox and mirror.
+    if(options.showCamera && motion.texture && !failed) {
+        float k=std::min(640.f/motion.texture->w,360.f/motion.texture->h);
+        float w=k*motion.texture->w,h=k*motion.texture->h;
+        float x=492-w*.5f,y=348-h*.5f;
+        if(hit(x,y,w,h) && clicked) {
+            float u=(mx-x)/w;
+            motion.select(options.reverseCamera?u:1-u,(my-y)/h);
+            testedLanes.reset();
+        }
+    }
     const bool ready=motion.ready();
     const auto& hold=motion.hold;
     const bool practice=gestureMode()==GestureHold::Mode::Practice;
@@ -154,7 +167,8 @@ void App::cameraSetup() {
     if(motion.problem.empty() && !motion.device.empty()) {
         rect(184,479,616,37,rgb(0x030e29,201),7);
         circle(206,497,6,ready?mint:gold);
-        fit(motion.device,492,497,550,35,22,1);
+        string status=motion.person.tracking==Tracking::Locked?"Đã khóa người chơi":"Đang tìm người chơi";
+        fit(options.showCamera?status+"   ·   Bấm vào người để chọn lại":motion.device,492,497,550,35,22,1);
     }
     testGates();
     line(848,530,1432,530,dim,2);
@@ -167,7 +181,12 @@ void App::cameraSetup() {
 
     const char* hint;
     if(!motion.problem.empty()) hint="Kiểm tra kết nối và quyền dùng camera rồi bấm Thử lại.";
-    else if(!ready) hint="Đứng đối diện camera, đủ gần để thấy rõ mặt và hai tay.";
+    else if(motion.person.tracking==Tracking::Reselect) hint="Nhấn R để khóa lại hoặc bấm vào người chơi trên hình camera.";
+    else if(motion.person.tracking==Tracking::Lost) hint="Trở lại vị trí cũ để tiếp tục.";
+    else if(!ready && motion.person.tracking==Tracking::Locked)
+        hint="Lại gần một chút để camera thấy rõ vai và hai tay.";
+    else if(!ready) hint=options.showCamera?"Đứng giữa khung hình hoặc bấm vào người cần khóa.":
+        "Đứng giữa khung hình. Bấm Hiện hình để kiểm tra.";
     else if(hold.release) hint=practice?"Hạ cả hai tay rồi thử động tác tiếp theo.":
         "Hạ cả hai tay, sau đó giơ lại trong 1 giây để xuất phát.";
     else if(!practice) hint=newRace?"Giơ cả hai tay trong 1 giây hoặc bấm Bắt đầu đua.":
@@ -192,6 +211,11 @@ void App::cameraHud() {
     bool over=hit(33,y,visible?229:132,visible?181:56);
     auto& hold=motion.hold;
     bool needRest=hold.release;
+    bool reselect=motion.person.tracking==Tracking::Reselect;
+    if(reselect) {
+        plate(509,683,582,66,false,12);
+        text("Mất dấu người chơi   ·   Nhấn R để khóa lại",800,716,25,gold);
+    }
     auto c=!motion.ready()?gold:needRest?gold:mint;
     if(visible) {
         plate(33,y,229,181,over,17);
@@ -225,7 +249,16 @@ void App::resetInput() {
     motion.hold.clear();
 }
 
-void App::inputEvent(const SDL_Event& e) { motion.event(e); }
+void App::inputEvent(const SDL_Event& e) {
+    motion.event(e);
+    if(e.type==SDL_EVENT_KEY_DOWN && e.key.key==SDLK_R && !e.key.repeat && !dialog &&
+       !(e.key.mod&(SDL_KMOD_CTRL|SDL_KMOD_ALT|SDL_KMOD_GUI)) && motion.connected() &&
+       (panel==Panel::Camera || panel==Panel::None)) {
+        motion.select();
+        testedLanes.reset();
+        panel=Panel::Camera;
+    }
+}
 void App::stopInput() { motion.stop(); }
 void App::drawInput(float) { cameraHud(); }
 bool App::gateFocus(int lane,float,float,float,float) {
@@ -295,6 +328,8 @@ bool App::updateInput() {
         }
         motionInput(lane);
         if(panel==Panel::Camera || lane>=0 || motion.stalled()) return true;
+        if((game.stage==Stage::Countdown || game.stage==Stage::Running) &&
+           motion.person.tracking!=Tracking::Locked) return true;
     }
     return false;
 }

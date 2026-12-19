@@ -38,7 +38,16 @@ void Race::start(const Deck& deck, Options opt, const DrawHistory& history) {
         }
         source.resize(n);
         order.reserve(n);
-        for(int i:source) order.push_back(deck[i]);
+        // Each question gets an independent permutation for this round.
+        // Keep the source deck and its answer key intact for editing/export.
+        for(int i:source) {
+            const auto& original=deck[i];
+            auto& question=order.emplace_back(original);
+            std::array<int,3> slots{0,1,2};
+            std::shuffle(slots.begin(),slots.end(),rng);
+            for(int j=0;j<3;++j) question.answers[slots[j]]=original.answers[j];
+            question.key=slots[original.key];
+        }
     } else order.assign(deck.begin(),deck.begin()+n);
     remaining=seconds=opt.seconds;
 }

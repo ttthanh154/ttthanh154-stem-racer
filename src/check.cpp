@@ -34,6 +34,11 @@ int App::runTests(const fs::path& path) {
     options.shuffle=false;
     SDL_SetWindowSize(win,1600,900);
     if(!path.empty()) fs::create_directories(path);
+    auto matches=[](const Question& shown,const Question& original) {
+        return shown.text==original.text && shown.key>=0 && shown.key<3 &&
+               shown.answers[shown.key]==original.answers[original.key] &&
+               std::is_permutation(shown.answers.begin(),shown.answers.end(),original.answers.begin());
+    };
     auto snap=[&](string name) {
         if(!path.empty()) frame(storage::utf8(path/(name+".bmp")).c_str());
         else frame();
@@ -121,13 +126,65 @@ int App::runTests(const fs::path& path) {
 #ifdef RACER_KEYS
     check(!SDL_WasInit(SDL_INIT_CAMERA) && !fs::exists(assets/"models"),"No camera dependency");
 #else
+    {
+        PlayerLock lock;
+        PlayerSample a{.48f,.26f,.42f,.83f,{60,70,85,54,70,89}};
+        PlayerSample behind{.81f,.41f,.24f,.99f,{192,184,156,196,189,157}};
+        check(lock.cost(a,1)<lock.cost(behind,1),"Prefer the nearer player over confidence alone");
+        auto feed=[&](const PlayerSample* p,Uint64 ms){return lock.update(p,SDL_MS_TO_NS(ms));};
+        check(feed(&a,10)==Tracking::Acquiring && feed(&a,90)==Tracking::Acquiring &&
+              feed(&a,180)==Tracking::Locked,"Require a stable player");
+        check(feed(&behind,250)==Tracking::Lost,"A spectator cannot take over");
+        auto impostor=behind;
+        impostor.x=a.x;impostor.y=a.y;impostor.radius=a.radius;
+        check(feed(&impostor,310)==Tracking::Lost,"Different shirt in the same spot");
+        auto jump=a;jump.x=.92f;
+        check(feed(&jump,390)==Tracking::Lost,"No jump to a distant lookalike");
+        auto taller=a;
+        taller.y-=.095f;
+        taller.radius*=1.35f;
+        check(feed(&taller,500)==Tracking::Lost,"Same outfit but taller in the same lane");
+        check(feed(&a,520)==Tracking::Locked,"Same player returns");
+        for(int i=1;i<=6;++i) {
+            a.x+=.05f;
+            check(feed(&a,520+i*67)==Tracking::Locked,"Follow lateral steps");
+        }
+        check(feed(nullptr,1540)==Tracking::Lost && feed(&behind,3680)==Tracking::Reselect &&
+              feed(&a,3800)==Tracking::Reselect,"Never unlock onto a bystander on timeout");
+        lock.select(.81f,.51f);
+        check(lock.cost(jump,1)>=PlayerLock::reject && lock.cost(behind,1)<PlayerLock::reject,
+              "Explicit target limits acquisition");
+        check(feed(&behind,4000)==Tracking::Acquiring && feed(&behind,4090)==Tracking::Acquiring &&
+              feed(&behind,4170)==Tracking::Locked,"Deliberate player change");
+    }
     for(auto pose:{Pose::Missing,Pose::Rest,Pose::Unclear,Pose::Left,Pose::Up,Pose::Right})
         check(classify(example(pose))==pose,"Player-relative pose");
+    for(auto pose:{Pose::Left,Pose::Right,Pose::Up,Pose::Rest,Pose::Unclear}) {
+        auto small=example(pose);
+        small.tracking=Tracking::Locked;
+        for(auto joint:{&small.nose,&small.left.shoulder,&small.left.elbow,&small.left.wrist,
+                        &small.right.shoulder,&small.right.elbow,&small.right.wrist}) {
+            joint->x*=.15f;joint->y*=.15f;
+        }
+        check(classify(small)==pose,"Twelve-pixel shoulder span with reliable joints");
+        if(pose==Pose::Left || pose==Pose::Right) {
+            auto& active=pose==Pose::Left?small.left:small.right;
+            active.elbow.y+=4;active.wrist.y+=10;
+            check(classify(small)==pose,"A short, slightly tilted arm still counts");
+        }
+        std::swap(small.left,small.right);
+        check(classify(small)==(pose==Pose::Up?Pose::Up:Pose::Missing),
+              "Uncertain handedness can never choose a side");
+        small.left.shoulder.confidence=.65f;
+        check(classify(small)==Pose::Missing,"Do not guess tiny weak joints");
+    }
     auto weak=example(Pose::Left);
     weak.left.wrist.confidence=.25f;
     check(classify(weak)==Pose::Unclear,"Cannot infer an invisible wrist");
     weak=example(Pose::Up);weak.right.elbow.confidence=0;
     check(classify(weak)==Pose::Unclear,"Reject a single raised arm");
+    weak=example(Pose::Up);weak.left.wrist=weak.right.wrist;weak.left.wrist.confidence=.5f;
+    check(classify(weak)==Pose::Unclear,"A weak overlapping wrist cannot confirm two arms");
     weak=example(Pose::Left);weak.right.wrist={};
     check(classify(weak)==Pose::Left,"Resting wrist below frame");
     for(auto side:{Pose::Left,Pose::Right}) {
@@ -141,6 +198,9 @@ int App::runTests(const fs::path& path) {
         resting.elbow={};
         resting.wrist={resting.shoulder.x,238,.93f};
         check(classify(slim)==side,"Narrow shoulders, bent elbow, weaker wrist and occluded resting elbow");
+        active.elbow.y=202;
+        check(classify(slim)==side,"A slightly lowered elbow still allows a level wrist");
+        active.elbow.y=180;
         active.elbow.confidence=.48f;
         check(classify(slim)==Pose::Unclear,"Two weak joints cannot authorize a lane");
         active.elbow.confidence=1;
@@ -600,7 +660,7 @@ int App::runTests(const fs::path& path) {
             race.start(bank,Options{15,true,true,15},history);
             for(int j=0;j<15;++j) {
                 int id=race.source.at(j);
-                unique &= !seen.at(id) && race.order[j]==bank.at(id);
+                unique &= !seen.at(id) && matches(race.order[j],bank.at(id));
                 different &= std::find(history.previous.begin(),history.previous.end(),id)==history.previous.end();
                 seen[id]=true;
                 if(++total%137==0) seen.fill(false);
@@ -645,12 +705,12 @@ int App::runTests(const fs::path& path) {
     auto first=game.question();
     reset();
     check(history.cycle.size()==1 && history.previous.size()==1 &&
-          std::find(game.order.begin(),game.order.end(),first)==game.order.end(),
+          std::none_of(game.order.begin(),game.order.end(),[&](const auto& q){return matches(q,first);}),
           "Retry records only the displayed question and avoids it");
     bool outside=false;
     for(auto it=game.order.begin();it!=game.order.end();++it){
-        auto match=std::find(bank.begin(),bank.end(),*it);
-        check(match!=bank.end() && std::find(game.order.begin(),it,*it)==it,"Sample without replacement");
+        auto match=std::find_if(bank.begin(),bank.end(),[&](const auto& q){return matches(*it,q);});
+        check(match!=bank.end() && std::none_of(game.order.begin(),it,[&](const auto& q){return matches(*it,q);}),"Sample without replacement");
         outside|=match>=bank.begin()+20;
     }
     check(outside && deck==bank,"Shuffle the whole bank before selecting");

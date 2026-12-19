@@ -8,5 +8,5 @@
 #define GAME_TITLE GESTURE_TITLE
 #define GAME_ID "vn.pytalents.stemracer.motion"
 #endif
-#define GAME_VERSION "1.5.3"
-#define GAME_VERSION_NUM 1,5,3,0
+#define GAME_VERSION "1.5.7"
+#define GAME_VERSION_NUM 1,5,7,0

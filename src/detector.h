@@ -1,4 +1,5 @@
 #pragma once
+#include "player_lock.h"
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -23,6 +24,7 @@ struct Arm {
 struct Detection {
     Arm left, right;
     Joint nose;
+    Tracking tracking=Tracking::Idle;
 };
 
 // One instance per inference worker. RGB24 rows must be tightly packed.
@@ -33,6 +35,7 @@ public:
     bool init(const std::filesystem::path& assets, std::string& error);
     Detection detect(const unsigned char* rgb, int width, int height);
     // One continuous camera feed, timestamped at capture in nanoseconds.
+    void select(float x=-1,float y=-1);
     Detection track(const unsigned char* rgb, int width, int height, std::uint64_t stamp);
 private:
     struct State;

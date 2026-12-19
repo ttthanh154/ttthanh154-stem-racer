@@ -1,13 +1,21 @@
 # Xe đua “Thông thái” · PY Talents
 
+**Bản 1.5.7** dùng nền bán trong suốt cho menu, cài đặt và bộ câu hỏi. Mục đang chọn được đánh dấu bằng màu vàng trên cả hai bản điều khiển.
+
+**Bản 1.5.6** thêm khóa người chơi cho bản Cử chỉ và cải thiện nhận diện ba động tác khi học viên có vai hẹp hoặc đứng xa. Bản Bàn phím giữ nguyên cách chơi.
+
+**Bản 1.5.5** cải thiện nhận diện tay cho người có vai hẹp và kiểm tra lại khi mô hình nhầm hai vai. Cả hai bản có biểu tượng xe và ảnh tổng kết mang logo PY Talents.
+
+**Bản 1.5.4** xáo ngẫu nhiên ba phương án của từng câu khi bật **Trộn câu và đáp án**. Đáp án đúng đi theo nội dung. Bộ đề lưu và xuất vẫn giữ thứ tự gốc.
+
 Chọn một trong hai cách điều khiển xe robot. Có thể cài cả hai phiên bản trên cùng máy. Hai bản dùng chung bộ đề và thiết lập của tài khoản hiện tại.
 
-**Bản 1.5.3** ghi nhớ các câu đã xuất hiện khi bật trộn ở cả hai phiên bản. Bản Cử chỉ cải thiện nhận diện tay dang ngang và báo bên tay nào chưa rõ trên màn [Thử camera](#lái-xe-bằng-cử-chỉ). Đóng game và chạy bộ cài 1.5.3 tương ứng để nâng cấp. Game giữ nguyên bộ đề và thiết lập cũ.
+**Bản 1.5.3** ghi nhớ các câu đã xuất hiện khi bật trộn ở cả hai phiên bản. Bản Cử chỉ cải thiện nhận diện tay dang ngang và báo bên tay nào chưa rõ trên màn [Thử camera](#lái-xe-bằng-cử-chỉ). Đóng game và chạy bộ cài 1.5.7 tương ứng để nâng cấp. Game giữ nguyên bộ đề và thiết lập cũ.
 
-| Bản trên GitHub (1.5.3) | Windows 10/11 x64 | Linux x64 | Chọn làn |
+| Bản trên GitHub (1.5.7) | Windows 10/11 x64 | Linux x64 | Chọn làn |
 | --- | --- | --- | --- |
-| **Bàn phím** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/setup-ban-phim.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/Xe-dua-Thong-thai-Ban-phim-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/Xe-dua-Thong-thai-Ban-phim-Linux-x64.tar.gz?download=1) | A / W / D hoặc ← / ↑ / → |
-| **Cử chỉ** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/setup-cu-chi.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/Xe-dua-Thong-thai-Cu-chi-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.3/Xe-dua-Thong-thai-Cu-chi-Linux-x64.tar.gz?download=1) | Tay trái ngang vai / hai tay giơ cao / tay phải ngang vai |
+| **Bàn phím** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.7/setup-ban-phim.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.7/Xe-dua-Thong-thai-Ban-phim-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.7/Xe-dua-Thong-thai-Ban-phim-Linux-x64.tar.gz?download=1) | A / W / D hoặc ← / ↑ / → |
+| **Cử chỉ** | [Tải bộ cài](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.7/setup-cu-chi.exe) · [ZIP](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.7/Xe-dua-Thong-thai-Cu-chi-Windows-x64.zip) | [Tải gói Linux](https://github.com/ttthanh154/ttthanh154-stem-racer/releases/download/v1.5.7/Xe-dua-Thong-thai-Cu-chi-Linux-x64.tar.gz?download=1) | Tay trái ngang vai / hai tay giơ cao / tay phải ngang vai |
 
 ![Robot PY Talents trên bục vô địch](docs/Vo-dich.png)
 
@@ -34,7 +42,7 @@ Trong lượt đua, nhấn **Esc** để tạm dừng. Chọn **Menu chính** v�
 
 ## Số câu mỗi lượt
 
-Trong **Bộ câu hỏi**, chọn **15**, đặt **Trộn câu** ở trạng thái **Bật** rồi nhấn **Lưu và chơi**. Bạn cũng có thể bật **Trộn thứ tự câu hỏi** trong **Cài đặt**. Trộn mặc định bật khi cài mới. Khi nâng cấp, game giữ thiết lập đã lưu. Tắt trộn để chơi 15 câu đầu theo thứ tự đã soạn.
+Trong **Bộ câu hỏi**, chọn **15**, đặt **Trộn câu** ở trạng thái **Bật** rồi nhấn **Lưu và chơi**. Bạn cũng có thể bật **Trộn câu và đáp án** trong **Cài đặt**. Trộn mặc định bật khi cài mới. Khi nâng cấp, game giữ thiết lập đã lưu. Tắt trộn để chơi 15 câu đầu theo thứ tự đã soạn.
 
 Với bộ 137 câu, sau 9 lượt đủ 15 câu, bạn đã gặp 135 câu khác nhau. Lượt thứ 10 bắt đầu với 2 câu còn lại rồi rút ngẫu nhiên 13 câu từ vòng mới. Một mục chỉ xuất hiện một lần trong mỗi lượt. Game tránh lặp câu của lượt liền trước nếu còn đủ câu khác.
 
@@ -65,11 +73,13 @@ Chọn làn trái bằng **A / ←**, làn giữa bằng **W / ↑**, làn phả
 | Giơ cả hai tay lên trên đầu | B | Giữa |
 | Đưa tay phải ngang vai, hạ tay trái | C | Phải |
 
-1. Chọn **Chơi ngay** để vào màn **Thử camera**. Thử các động tác theo thứ tự tùy ý. Tên làn và cổng sáng cho biết game đang nhận động tác nào, kể cả khi ẩn video. Nếu game báo một tay chưa rõ, kiểm tra khuỷu tay và cổ tay bên đó trong hình. Nên chiếu sáng từ phía trước và chọn nền tương phản với áo.
+1. Chọn **Chơi ngay** để vào màn **Thử camera**. Đứng giữa khung hình để khóa tự động. Nếu có nhiều người, bấm vào thân học viên trên màn xem thử. Thử các động tác theo thứ tự tùy ý. Tên làn và cổng sáng cho biết game đang nhận động tác nào, kể cả khi ẩn video. Nếu game báo một tay chưa rõ, kiểm tra khuỷu tay và cổ tay bên đó trong hình. Nên chiếu sáng từ phía trước và chọn nền tương phản với áo.
 2. Giữ mỗi động tác **0,5 giây** đến khi cổng có dấu tích. Hạ cả hai tay rồi thử làn tiếp theo. Đồng hồ và điểm số giữ nguyên. **Thử lại**, **Đổi camera** và **Đảo trái / phải** đều xóa các dấu tích để bạn kiểm tra từ đầu.
 3. Khi đủ **3/3**, hạ hai tay rồi giơ lại qua đầu trong **1 giây** hoặc bấm **Bắt đầu đua**. Nếu đã quen, bạn có thể bấm **Bỏ qua và đua** ngay khi camera nhận ra bạn.
 
 Hạ hai tay trong lúc đếm ngược. Khi câu hỏi xuất hiện, giữ cử chỉ **0,5 giây** đến khi vòng tròn sáng đầy. Hạ cả hai tay sau mỗi lần chọn. Xe giữ làn vừa chọn trong lúc chờ câu tiếp theo. Chỉ cử chỉ mới chọn được đáp án.
+
+Khi mất dấu, đồng hồ câu hỏi tạm dừng. Hãy trở lại vị trí cũ. Sau 2,5 giây mất dấu, nhấn **R** để khóa lại từ giữa hình, hoặc bấm vào người chơi ở màn thử camera.
 
 Bấm khung hình góc dưới bên trái để ẩn. Bấm **Hiện** để mở lại. Game vẫn nhận cử chỉ khi ẩn và ghi nhớ thiết lập. Khi tạm dừng, vào trình soạn, về menu hoặc kết thúc, game đóng camera. Nếu camera bị ngắt, đồng hồ tạm dừng. Chọn **Thử lại** hoặc **Đổi camera**, rồi giơ hai tay hoặc bấm **Tiếp tục**.
 

@@ -8,13 +8,18 @@ Pose classify(const Detection& p,bool reverse) {
     if(!l.shoulder.visible() || !r.shoulder.visible() || !p.nose.visible()) return Pose::Missing;
     // A front-facing person's left shoulder lies to the right in raw
     // camera pixels. Change the displayed mirror and lane mapping together.
-    float span=l.shoulder.x-r.shoulder.x;
-    if(span<16 || std::abs(l.shoulder.y-r.shoulder.y)>.45f*span ||
+    bool swapped=l.shoulder.x<r.shoulder.x;
+    float span=std::abs(l.shoulder.x-r.shoulder.x);
+    // A small player may occupy just a dozen pixels across the shoulders.
+    // Accept that span only when the upper body is resolved confidently.
+    if(span<16 && (!l.shoulder.visible(.85f) || !r.shoulder.visible(.85f) ||
+                   !p.nose.visible(.85f))) return Pose::Missing;
+    if(span<9 || std::abs(l.shoulder.y-r.shoulder.y)>.45f*span ||
        p.nose.y>std::min(l.shoulder.y,r.shoulder.y)) return Pose::Missing;
     auto up=[&](const Arm& arm) {
         return arm.located() &&
-               arm.wrist.y<p.nose.y-.08f*span && arm.wrist.y<arm.shoulder.y-.78f*span &&
-               arm.elbow.y<arm.shoulder.y+.09f*span;
+               arm.wrist.y<p.nose.y-.08f*span && arm.wrist.y<arm.shoulder.y-.65f*span &&
+               arm.elbow.y<arm.shoulder.y+.18f*span;
     };
     auto out=[&](const Arm& arm,int dir) {
         const auto& s=arm.shoulder;
@@ -23,10 +28,10 @@ Pose classify(const Detection& p,bool reverse) {
         // Horizontal is an angle along the player's own arm. A narrow
         // shoulder span should not make a small wrist tilt fail.
         float reach=dir*(w.x-s.x);
-        return arm.located() && reach>.82f*span && reach<3.f*span &&
+        return arm.located() && reach>.70f*span && reach<3.f*span &&
                dir*(e.x-s.x)>.24f*span && dir*(w.x-e.x)>.19f*span &&
-               std::abs(w.y-s.y)<.46f*reach &&
-               std::abs(e.y-s.y)<.41f*reach+.08f*span;
+               std::abs(w.y-s.y)<.54f*reach &&
+               std::abs(e.y-s.y)<.52f*reach+.08f*span;
     };
     auto down=[&](const Arm& arm) {
         // The resting wrist may be below the bottom of a waist-up shot.
@@ -42,7 +47,24 @@ Pose classify(const Detection& p,bool reverse) {
         // even if a sleeve blends into the background at the elbow.
         return w.visible(.75f) && w.y>s.y+.8f*span && std::abs(w.x-s.x)<.65f*span;
     };
-    if(up(l) && up(r)) return Pose::Up;
+    // At small scales the landmark model sometimes swaps left and right.
+    // Only the symmetric gesture is meaningful then, and only when both
+    // complete arms of the locked player are clearly raised on either side.
+    if(swapped) {
+        auto clear=[](const Arm& a) {
+            return a.elbow.visible(.85f) && a.wrist.visible(.85f) && a.elbow.y<a.shoulder.y;
+        };
+        if(p.tracking==Tracking::Locked && up(l) && up(r) && clear(l) && clear(r) &&
+           l.wrist.x<p.nose.x && r.wrist.x>p.nose.x && r.wrist.x-l.wrist.x>.5f*span)
+            return Pose::Up;
+        return Pose::Missing;
+    }
+    if(up(l) && up(r)) {
+        // A single ambiguous hand near the face can be predicted twice.
+        if((!l.wrist.visible() || !r.wrist.visible()) &&
+           std::hypot(l.wrist.x-r.wrist.x,l.wrist.y-r.wrist.y)<.25f*span) return Pose::Unclear;
+        return Pose::Up;
+    }
     if(out(l,1) && out(r,-1)) return Pose::Unclear;
     if(out(l,1) && down(r)) return reverse?Pose::Right:Pose::Left;
     if(out(r,-1) && down(l)) return reverse?Pose::Left:Pose::Right;

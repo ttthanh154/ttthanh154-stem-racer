@@ -12,7 +12,7 @@ void symbol(App& a,int i,float x,float y,ImU32 ink) {
     if(i==0) {a.icon(Icon::Next,x,y,43,ink);return;}
     if(i==1) {
         a.rect(x-14,y-12,25,30,0,4,ink,3);
-        a.rect(x-7,y-17,25,30,rgb(0x112e6d),4,ink,3);
+        a.rect(x-7,y-17,25,30,rgb(0x0b2144,223),4,ink,3);
         a.text("?",x+5,y-2,31,ink);
     }
     if(i==2) {
@@ -138,6 +138,7 @@ void App::mainMenu() {
     lightRig(*this,t);
     car(1075,709,550,true);
     pic("brandLight",1316,50,225,47);
+    if(panel!=Panel::Home)return; // Leave the showroom behind the translucent menus.
     pic("aura",-9,-62,762,509,rgb(0x045eff,129));
     pic("title",92,37,531,282);
     // A tiny specular glint on the racing wordmark.
@@ -159,37 +160,25 @@ void App::mainMenu() {
         float focus=choiceGlow[i], x=menuX+13*focus;
         bool current=i==homeChoice;
         float mid=y+h*.5f;
-        auto glow=rgb(i?0x07d4ff:0xffb800,int(40+80*focus));
-        pic("aura",x-67,y-h*.60f,w+134,h*2.34f,glow);
-        bool play=i==0;
-        ImU32 ink=play?rgb(0x091848):white;
-        ImU32 edge=play?rgb(0xfff5a2):current?rgb(0x87ffff):rgb(0x3569bb);
-        ImU32 hi=play?rgb(0xfff367):current?rgb(0x0867ae):rgb(0x153774);
-        ImU32 low=play?rgb(0xffab05):current?rgb(0x092e72):rgb(0x091b4a);
-        cutPanel(x,y+6,w,h,19,rgb(0x051131),play?rgb(0xbd5606):rgb(0x021238),rgb(0x030f36));
-        cutPanel(x,y,w,h,19,hi,low,edge);
-        line(x+22,y+2,x+w-2,y+2,play?rgb(0xfffcdd):rgb(0x6aceff,99),2.4f);
-        if(current) {
-            line(x-9,y+22,x-9,y+h-5,play?gold:cyan,5);
-            line(x-9,y+22,x+11,y+2,play?gold:cyan,5);
+        // Only the active row has a surface. The other actions sit on the set.
+        if(focus>.01f) {
+            cutPanel(x,y,w,h,15,rgb(0xbde4ff,int(56*focus)),rgb(0x638acc,int(32*focus)),
+                     rgb(0xe3f6ff,int(111*focus)));
+            line(x,y+16,x,y+h-1,rgb(0xffdc31,int(255*focus)),5);
+            line(x,y+16,x+15,y+1,rgb(0xffdc31,int(255*focus)),5);
+            icon(Icon::Arrow,x+w-51+focus*9,mid,29,rgb(0xffdc31,int(255*focus)));
         }
-        symbol(*this,i,x+53,mid,play?ink:cyan);
-        line(x+98,mid-20,x+86,mid+20,play?rgb(0xee8a06):rgb(0x3065ab),2.5f);
-        text(labels[i],x+122,mid,play?47:40,ink,0,true,!play);
-        for(int k=0;k<(play?3:1);k++) {
-            int bright=int(124+110*std::cos(4.7f*t+k*.97f));
-            ImU32 col=play?rgb(0x29224a,bright):rgb(0x79ecff,int(75+155*focus));
-            icon(Icon::Arrow,x+w-38-k*18,mid,play?32:25,col);
-        }
+        symbol(*this,i,x+53,mid,current?gold:rgb(0xc5e6ff));
+        text(labels[i],x+104,mid,i==0?45:38,white,0,true,true);
     }
     float bottom=824;
     for(int i=0;i<2;i++) {
         float x=132+47*i;
-        rect(x,bottom-18,39,35,rgb(0x061637),7,rgb(0x466ea5),1.5f);
+        rect(x,bottom-18,39,35,rgb(0xcde9ff,16),7,rgb(0xd5e6ff,80),1.5f);
         icon(i?Icon::Down:Icon::Up,x+19.5f,bottom,20,rgb(0xb9d7ff));
     }
     text("Chọn",232,bottom,25,rgb(0xb1cdee),0,false);
-    rect(341,bottom-18,80,35,rgb(0x061637),7,rgb(0x466ea5),1.5f);
+    rect(341,bottom-18,80,35,rgb(0xcde9ff,16),7,rgb(0xd5e6ff,80),1.5f);
     text("Enter",381,bottom,23,rgb(0xd6eaff));
     text("Xác nhận",437,bottom,25,rgb(0xb1cdee),0,false);
     if(chosen>=0) activateChoice(chosen);

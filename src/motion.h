@@ -23,6 +23,11 @@ public:
     void event(const SDL_Event& e);
     int poll(SDL_Renderer*,bool show,bool reverse,GestureHold::Mode mode);
     void hide();
+    void select(float x=-1,float y=-1) {
+        tracker.select(x,y);
+        hold.clear();
+        person={};person.tracking=Tracking::Acquiring;
+    }
     bool connected() const {return started;}
     bool stalled() const {return started && last && SDL_GetTicksNS()-last>GestureHold::maxAge;}
     bool ready() const {return hold.pose!=Pose::Missing && problem.empty();}

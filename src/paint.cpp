@@ -73,20 +73,22 @@ void App::cutPanel(float x,float y,float w,float h,float cut,ImU32 top,ImU32 bot
         auto blend=[&](int shift) {
             return int(((top>>shift)&255)*(1-t)+((bottom>>shift)&255)*t);
         };
-        v.col=IM_COL32(blend(0),blend(8),blend(16),v.col>>24);
+        // Preserve ImGui's antialiased fringe when applying the fill opacity.
+        int alpha=blend(24);
+        v.col=IM_COL32(blend(0),blend(8),blend(16),((v.col>>24)*alpha+127)/255);
     }
     dl->AddPolyline(p,6,edge,ImDrawFlags_Closed,scale*1.8f);
 }
 bool App::button(const string& title,float x,float y,float w,float h,bool primary,std::optional<Icon> symbol,bool enabled) {
     bool focus=enabled && hit(x,y,w,h);
-    ImU32 ink=!enabled?rgb(0x647596):primary?rgb(0x021838):white;
-    float bevel=h*.19f;
+    ImU32 ink=!enabled?rgb(0x8494ac):primary?cyan:white;
+    float bevel=h*.16f;
     if(primary) {
-        pic("aura",x-w*.13f,y-h*.43f,w*1.26f,h*1.9f,rgb(0x00bbff,62));
-        cutPanel(x,y,w,h,bevel,focus?rgb(0xa5fffe):rgb(0x54fff1),focus?rgb(0x24ebff):rgb(0x03bdea),rgb(0x9fffff));
+        cutPanel(x,y,w,h,bevel,rgb(0x57ebff,focus?99:61),rgb(0x0cbcef,focus?77:36),
+                 focus?white:rgb(0x7bf3ff,178));
     } else {
-        cutPanel(x,y,w,h,bevel,focus?rgb(0x164f89):rgb(0x1a335e),focus?rgb(0x112f68):rgb(0x101e42),
-                 focus?cyan:enabled?rgb(0x3a6198):rgb(0x243759));
+        cutPanel(x,y,w,h,bevel,rgb(0xd3ebff,focus?54:22),rgb(0xb3d6ff,focus?36:10),
+                 focus?cyan:rgb(0xdaedff,enabled?67:26));
     }
     float size=std::min(30.f,h*.50f);
     if(symbol) {

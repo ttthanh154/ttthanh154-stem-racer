@@ -20,14 +20,7 @@ SDL_Texture* App::tex(const string& name) {
     // Only the sky and skyline are sampled. Never upload the baked road.
     if(name=="track") h=(h+1)/2;
     auto surface=SDL_CreateSurfaceFrom(w,h,SDL_PIXELFORMAT_RGBA32,rgba,w*4);
-    if(name=="kart" && surface) {
-        // The old kart artwork is only used as a small window icon.
-        if(auto icon=SDL_ScaleSurface(surface,96,96,SDL_SCALEMODE_LINEAR)) {
-            SDL_DestroySurface(surface);
-            surface=icon;
-            SDL_SetWindowIcon(win,icon);
-        }
-    }
+    if(name=="appIcon" && surface) SDL_SetWindowIcon(win,surface);
     auto t=SDL_CreateTextureFromSurface(renderer,surface);
     SDL_DestroySurface(surface);
     stbi_image_free(rgba);

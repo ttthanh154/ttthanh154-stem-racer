@@ -10,6 +10,9 @@
 #include <optional>
 
 namespace {
+// Cover a lane plus a margin in a landscape feed. Cap the effective
+// magnification so adjacent search windows overlap on wide cameras.
+constexpr float closeAspect=.70f;
 constexpr int side=224, pixels=side*side;
 constexpr int poseSide=256, posePixels=poseSide*poseSide;
 constexpr int count=28*28*2+14*14*2+7*7*6;
@@ -21,10 +24,14 @@ struct Sample {int lo,hi; float mix;};
 // their existing resizes. Skip normal exposures and nearly uniform frames.
 struct Contrast {
     float gain=1, bias=0;
-    Contrast(const unsigned char* rgb,int width,int height) {
+    Contrast(const unsigned char* rgb,int width,int height,float centre=-1) {
         int hist[256]{}, n=0;
         int step=std::max(1,std::min(width,height)/80);
-        for(int y=step/2;y<height;y+=step) for(int x=step/2;x<width;x+=step) {
+        // A small torso can account for less than one percent of the
+        // full image. Estimate exposure locally for the close search.
+        int start=centre<0?0:std::max(0,int(width*(centre-.16f)));
+        int end=centre<0?width:std::min(width,int(width*(centre+.16f)));
+        for(int y=step/2;y<height;y+=step) for(int x=start+step/2;x<end;x+=step) {
             const auto* p=rgb+3*(size_t(y)*width+x);
             ++hist[(p[0]+2*p[1]+p[2])/4];
             ++n;
@@ -134,7 +141,20 @@ struct Region {
 
 struct Letterbox {
     int w,h,left,top;
-    explicit Letterbox(int width,int height) {
+    explicit Letterbox(int width,int height,float focus=-1,bool small=false) {
+        // A narrow person can occupy very few columns in the full-frame
+        // detector. Sample a closer view directly into the same tensor.
+        // Keep coordinates in the original frame, including for both arms.
+        if(focus>=0) {
+            int scaled=int(std::round(side*float(width)/(height*closeAspect)));
+            // A second search scale covers a shorter player standing
+            // lower in the image without losing the original coordinates.
+            h=small?side*5/3:side;
+            w=small?std::clamp(scaled*5/3,side,side*7/2):std::clamp(scaled,side,side*5/2);
+            top=small?int(side*.5f-.61f*h):0;
+            left=std::clamp(int(std::round(side*.5f-focus*w)),side-w,0);
+            return;
+        }
         float scale=float(side)/std::max(width,height);
         w=std::clamp(int(std::round(width*scale)),1,side);
         h=std::clamp(int(std::round(height*scale)),1,side);
@@ -146,14 +166,16 @@ struct Letterbox {
     // Letterbox padding is 0 in normalized space, not black.
     void prepare(const unsigned char* rgb,int width,int height,float* out,Contrast contrast) const {
         Sample columns[side];
-        for(int x=0;x<w;++x) columns[x]=sample((x+.5f)*width/w-.5f,width);
+        int cols=std::min(w,side), offset=std::max(0,left);
+        for(int x=0;x<cols;++x) columns[x]=sample((x+offset-left+.5f)*width/w-.5f,width);
         std::fill_n(out,pixels*3,0.f);
-        for(int y=0;y<h;++y) {
-            auto row=sample((y+.5f)*height/h-.5f,height);
+        int rows=std::min(h,side),start=std::max(0,top);
+        for(int y=0;y<rows;++y) {
+            auto row=sample((y+start-top+.5f)*height/h-.5f,height);
             auto a=rgb+size_t(row.lo)*width*3, b=rgb+size_t(row.hi)*width*3;
-            for(int x=0;x<w;++x) {
+            for(int x=0;x<cols;++x) {
                 auto col=columns[x];
-                int i=(top+y)*side+left+x;
+                int i=(start+y)*side+offset+x;
                 for(int c=0;c<3;++c) {
                     int l=col.lo*3+c,r=col.hi*3+c;
                     float upper=a[l]+col.mix*(a[r]-a[l]);
@@ -164,7 +186,9 @@ struct Letterbox {
         }
     }
 
-    bool decode(const float* scores,const float* boxes,Region& roi,const Region* prior) const {
+    bool decode(const float* scores,const float* boxes,Region& roi,
+                const unsigned char* rgb,int width,int height,const PlayerLock* lock,
+                std::uint64_t now,PlayerSample& selected) const {
         // Discard invalid regressions (notably negative-size boxes at a
         // frame edge) before ranking, so they cannot displace a real player.
         auto candidate=[&](int i) {
@@ -172,22 +196,50 @@ struct Letterbox {
             const float* p=boxes+12*i;
             return p[2]>0 && p[3]>0 && p[5]>p[1] && std::isfinite(scores[i]);
         };
-        // Prefer a reliable detection near the last player's hips over a
-        // distant bystander. Allow a large step if no nearby match remains.
-        int best=-1,nearby=-1;
-        for(int i=0;i<count;++i) {
-            if(!candidate(i)) continue;
-            if(best<0 || scores[i]>scores[best]) best=i;
-            if(!prior || (nearby>=0 && scores[i]<=scores[nearby])) continue;
-            const float* p=boxes+i*12;
-            float dx=((anchors[i].x+p[4]-left)/w-prior->cx())/prior->width;
-            float dy=((anchors[i].y+p[5]-top)/h-prior->cy())/prior->height;
-            if(dx*dx+dy*dy<.16f*.16f) nearby=i;
+        const float threshold=w>side?.70f:.60f;
+        // Compare distinct people, not the many overlapping detector
+        // anchors for a single head. All candidates share one inference.
+        int best=-1;
+        float confidence=0;
+        if(!lock) {
+            for(int i=0;i<count;i++)
+                if(candidate(i) && (best<0 || scores[i]>scores[best])) best=i;
+            if(best<0 || (confidence=sigmoid(scores[best]))<threshold) return {};
+        } else {
+            std::array<Point,6> centres{};
+            int used=0;
+            float first=PlayerLock::reject,second=first;
+            while(used<int(centres.size())) {
+                int index=-1;
+                Point centre{};
+                for(int i=0;i<count;i++) {
+                    if(!candidate(i) || (index>=0 && scores[i]<=scores[index])) continue;
+                    const float* p=boxes+i*12;
+                    Point head{anchors[i].x+p[0],anchors[i].y+p[1]};
+                    bool duplicate=false;
+                    for(int k=0;k<used;k++) {
+                        float dx=head.x-centres[k].x,dy=head.y-centres[k].y;
+                        if(dx*dx+dy*dy<.25f*p[2]*p[2]) {duplicate=true;break;}
+                    }
+                    if(!duplicate) {index=i;centre=head;}
+                }
+                if(index<0 || sigmoid(scores[index])<threshold) break;
+                centres[used++]=centre;
+                const float* p=boxes+index*12;
+                float hipX=(anchors[index].x+p[4]-left)/w,hipY=(anchors[index].y+p[5]-top)/h;
+                PlayerSample sample{(centre.x-left)/w,(centre.y-top)/h,
+                    std::hypot(p[6]-p[4],p[7]-p[5])/h,sigmoid(scores[index])};
+                if(!std::isfinite(hipX+hipY+sample.x+sample.y+sample.radius) ||
+                   std::abs(hipX)>4 || std::abs(hipY)>4 || sample.radius>=4) continue;
+                sample.sampleShirt(rgb,width,height,hipX,hipY);
+                float cost=lock->cost(sample,now);
+                if(cost<first) {
+                    second=first;first=cost;
+                    best=index;selected=sample;confidence=sample.confidence;
+                } else second=std::min(second,cost);
+            }
+            if(best<0 || (lock->active() && second-first<.085f)) return {};
         }
-        if(nearby>=0 && sigmoid(scores[nearby])>=.60f) best=nearby;
-        if(best<0) return {};
-        float confidence=sigmoid(scores[best]);
-        if(confidence<.60f) return {};
         const float* peak=boxes+best*12;
         Point face{anchors[best].x+peak[0],anchors[best].y+peak[1]};
         // Merge nearby duplicate anchors of the strongest player. The first
@@ -219,7 +271,12 @@ struct Letterbox {
 } // namespace
 
 struct Detector::State {
+    PlayerLock lock;
+    PlayerSample selected;
     Region previous;
+    int search=0;
+    float focus=-1;
+    bool magnified=false;
     int lastWidth=0,lastHeight=0;
     std::uint64_t lastStamp=0;
     SDL_SharedObject* library=nullptr;
@@ -303,42 +360,115 @@ struct Detector::State {
     }
 
     Detection run(const unsigned char* rgb,int width,int height,std::optional<std::uint64_t> stamp={}) {
-        Letterbox frame(width,height);
-        Contrast contrast(rgb,width,height);
-        frame.prepare(rgb,width,height,input.data(),contrast);
-        const OrtValue* images[]={image};
-        const char* inputs[]={"input_1:0"};
-        const char* outputs[]={"Identity_1:0","Identity:0"};
-        if(auto* status=api->Run(session,nullptr,inputs,images,1,outputs,2,results)) {
-            api->ReleaseStatus(status);
-            return {};
+        if(stamp && lock.needsSelection()) {
+            Detection result;result.tracking=Tracking::Reselect;return result;
         }
-        Region roi;
+        Contrast contrast(rgb,width,height);
         bool recent=stamp && width==lastWidth && height==lastHeight &&
                     *stamp>lastStamp && *stamp-lastStamp<350'000'000ULL;
-        bool found=frame.decode(scores.data(),boxes.data(),roi,recent?&previous:nullptr);
-        if(!found) {
-            // Reuse just the crop on a brief detector miss. Infer the pose
-            // from current pixels and never renew the timeout on a miss.
-            if(!recent || *stamp-lastStamp>200'000'000ULL) return {};
-            roi=previous;
-        } else if(recent) roi.stabilize(previous,float(*stamp-lastStamp)*1.e-9f);
-        if(stamp && found) {
+        Region roi;
+        // Reuse a successful close view only while the player stays in it.
+        // Never reuse previous pixels or a prediction as a new observation.
+        bool close=stamp && (recent || !lock.active()) && focus>=0;
+        auto locate=[&](float center,bool small=false) {
+            Letterbox frame(width,height,center,small);
+            auto exposure=small?Contrast(rgb,width,height,center):contrast;
+            frame.prepare(rgb,width,height,input.data(),exposure);
+            const OrtValue* images[]={image};
+            const char* inputs[]={"input_1:0"};
+            const char* outputs[]={"Identity_1:0","Identity:0"};
+            if(auto* status=api->Run(session,nullptr,inputs,images,1,outputs,2,results)) {
+                api->ReleaseStatus(status);
+                return false;
+            }
+            if(!frame.decode(scores.data(),boxes.data(),roi,rgb,width,height,
+                               stamp?&lock:nullptr,stamp.value_or(0),selected)) return false;
+            if(center>=0) {
+                float x=roi.cx()*frame.w+frame.left;
+                // Partial detections against the inner crop boundary can
+                // move the reported centre into an adjacent lane.
+                if(x<side*.12f || x>side*.88f) return false;
+            }
+            if(small) contrast=exposure;
+            if(stamp) magnified=small;
+            if(stamp) focus=center<0?-1:roi.cx();
+            return true;
+        };
+        bool found=locate(close?focus:-1,close && magnified);
+        // A very small full-frame box can cover just the face and miss
+        // both resting arms. Look for the body before asking for joints.
+        if(found && !close && roi.height<.48f && width>height*closeAspect) {
+            Region original=roi;
+            auto initial=selected;
+            if(!locate(roi.cx())) {roi=original;selected=initial;}
+        }
+        if(!found && close) {
+            focus=-1;
+            found=locate(-1);
+        } else if(!found && width>height*closeAspect) {
+            // Live video tries one extra view per miss, alternating scale
+            // at the start and searching adjacent lanes after locking.
+            // Single photographs have no next frame to finish the search.
+            constexpr float centers[]={.5f,.18f,.82f};
+            for(int i=0;i<(stamp?1:3) && !found;i++) {
+                int slot=stamp?search%3:i;
+                bool small=stamp && (lock.active()?search>=3:search%2==1);
+                if(stamp) search=(search+1)%6;
+                float preferred=stamp?lock.focus():-1;
+                found=locate(preferred>=0 && (!lock.active() || slot==0)?preferred:centers[slot],small);
+            }
+        }
+        if(stamp) {
+            auto tracking=lock.update(found?&selected:nullptr,*stamp);
+            if(tracking!=Tracking::Locked) {
+                Detection result;result.tracking=tracking;return result;
+            }
+        }
+        if(!found) return {};
+        if(recent) roi.stabilize(previous,float(*stamp-lastStamp)*1.e-9f);
+        if(stamp) {
             previous=roi;
             lastWidth=width;
             lastHeight=height;
             lastStamp=*stamp;
         }
 
-        roi.prepare(rgb,width,height,poseInput.data(),contrast);
-        const OrtValue* crops[]={crop};
-        const char* poseInputs[]={"input_1"};
-        const char* poseOutputs[]={"Identity_1","Identity"};
-        if(auto* status=api->Run(poseSession,nullptr,poseInputs,crops,1,poseOutputs,2,poseResults)) {
-            api->ReleaseStatus(status);
-            return {};
+        auto infer=[&](const Region& region)->Detection {
+            region.prepare(rgb,width,height,poseInput.data(),contrast);
+            const OrtValue* crops[]={crop};
+            const char* poseInputs[]={"input_1"};
+            const char* poseOutputs[]={"Identity_1","Identity"};
+            if(auto* status=api->Run(poseSession,nullptr,poseInputs,crops,1,poseOutputs,2,poseResults)) {
+                api->ReleaseStatus(status);
+                return {};
+            }
+            return presence[0]>=.65f?region.decode(landmarks.data(),width,height):Detection{};
+        };
+        auto person=infer(roi);
+        // When the model confuses the shoulders of a narrow front-facing
+        // player, resample the torso at higher horizontal resolution. Decode
+        // back to camera coordinates before checking arm direction.
+        if(person.nose.visible() && person.left.shoulder.visible() && person.right.shoulder.visible() &&
+           person.left.shoulder.x-person.right.shoulder.x<16) {
+            Region tighter=roi;
+            tighter.width*=.72f;
+            tighter.left=roi.cx()-.5f*tighter.width;
+            auto retry=infer(tighter);
+            float span=person.left.shoulder.x-person.right.shoulder.x;
+            if(retry.left.shoulder.visible() && retry.right.shoulder.visible() && retry.nose.visible() &&
+               retry.left.shoulder.x-retry.right.shoulder.x>=std::max(9.f,span+2)) person=retry;
         }
-        return presence[0]>=.65f?roi.decode(landmarks.data(),width,height):Detection{};
+        if(stamp) {
+            // A large pose crop may also contain someone else's joints.
+            // Require the pose and the detected subject to agree.
+            if(!person.nose.visible() ||
+               std::abs(person.nose.x-selected.x*width)>height*selected.radius*.28f ||
+               std::abs(person.nose.y-selected.y*height)>height*selected.radius*.40f) {
+                person={};
+            }
+            person.tracking=Tracking::Locked;
+        }
+        return person;
     }
 };
 
@@ -357,6 +487,15 @@ bool Detector::init(const std::filesystem::path& assets,std::string& error) {
 Detection Detector::detect(const unsigned char* rgb,int width,int height) {
     if(!state || !rgb || width<=0 || height<=0) return {};
     return state->run(rgb,width,height);
+}
+
+void Detector::select(float x,float y) {
+    if(!state)return;
+    state->lock.select(x,y);
+    state->lastStamp=0;
+    state->lastWidth=state->lastHeight=0;
+    state->focus=-1;
+    state->search=0;
 }
 
 Detection Detector::track(const unsigned char* rgb,int width,int height,std::uint64_t stamp) {
